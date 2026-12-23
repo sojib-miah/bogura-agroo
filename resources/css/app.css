@@ -1,0 +1,232 @@
+@import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&family=Stack+Sans+Headline:wght@200..700&display=swap");
+
+@import "tailwindcss";
+@import "@fortawesome/fontawesome-free/css/all.css";
+
+/* Tailwind v4: .dark class দিয়ে dark variant চালু করো */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans:
+        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
+}
+@theme {
+    --font-robo: "Roboto", sans-serif;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* =========================
+   BASE / FORM UTILITIES
+========================= */
+.form-label {
+    @apply mb-2 block text-gray-700 select-none dark:text-gray-200;
+}
+.z-999 {
+    z-index: 999;
+}
+
+.form-input,
+.form-textarea,
+.form-select {
+    @apply p-2 block w-full border text-gray-700 bg-white font-robo rounded text-left appearance-none relative leading-0
+           dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600;
+}
+.form-input::placeholder,
+.form-textarea::placeholder,
+.form-select::placeholder {
+    @apply text-gray-500 opacity-100 dark:text-gray-400;
+}
+.form-input.error,
+.form-textarea.error,
+.form-select.error {
+    @apply border-red-500 focus:ring focus:ring-red-200;
+}
+.form-error {
+    @apply text-red-700 mt-1 text-sm dark:text-red-400;
+}
+
+.btn-indigo {
+    @apply px-2 py-1 text-sm border rounded hover:bg-indigo-700 focus:outline-none focus:ring focus:border-indigo-500;
+}
+.btn-spinner {
+    opacity: 0.8;
+    pointer-events: none;
+}
+.spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid white;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.badge-success {
+    @apply inline-block bg-blue-100 text-indigo-800 px-2 py-1 rounded text-xs mr-1 mb-1;
+}
+
+:root {
+    --sidebar-bg: #312e81;
+    --sidebar-text: #ffffff;
+    --btn-bg: #312e81;
+    --btn-text: #ffffff;
+    --btn-hover: #282579;
+}
+
+.btn-success {
+    width: 100%;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    transition: all 0.3s;
+}
+.btn-success:hover {
+    background-color: var(--btn-hover);
+}
+
+.btn {
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    padding: 8px;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+.btn:hover {
+    background-color: var(--btn-hover);
+}
+
+.btn-danger {
+    @apply bg-red-600 text-white py-2 rounded-md hover:bg-red-700 transition p-5;
+}
+
+th,
+td {
+    @apply border border-gray-300;
+}
+
+/* =========================
+   BASE BODY
+========================= */
+body {
+    @apply bg-gray-100 text-black font-robo leading-none dark:bg-gray-900 dark:text-gray-100;
+}
+
+/* =========================
+   DARK MODE — CENTRALIZED
+   সব dark rule এখানে @layer components-এ
+   যাতে specificity ঠিক থাকে এবং dark: utilities-এর সাথে conflict না করে।
+========================= */
+@layer components {
+    /* ---- Layout / surfaces ---- */
+    .dark body {
+        @apply bg-gray-900 text-gray-100;
+    }
+    .dark aside {
+        @apply bg-gray-800 border-r border-gray-700;
+    }
+
+    /* ---- Cards / white surfaces ----
+       শুধু .dark .bg-white নয় — utility class হিসেবে ব্যবহার করা জায়গাগুলোতেও কাজ করে
+       (Tailwind v4-এ @apply দিয়ে নয়, সরাসরি declaration) */
+    .dark .bg-white {
+        background-color: #1f2937; /* gray-800 */
+    }
+    .dark .text-gray-700 {
+        color: #e5e7eb; /* gray-200 */
+    }
+    .dark .fill-gray-700 {
+        fill: #ffffff;
+    }
+    .dark .text-black {
+        color: #e5e7eb;
+    }
+
+    /* ---- Tables ---- */
+    .dark thead {
+        @apply bg-gray-800;
+    }
+    .dark th,
+    .dark td {
+        @apply border-gray-600;
+    }
+    .dark tr:hover {
+        @apply bg-gray-900;
+    }
+
+    /* ---- Vue Select ---- */
+    .dark .v-select {
+        @apply rounded border border-gray-600;
+    }
+    .dark .v-select .vs__dropdown-menu {
+        @apply bg-gray-700;
+    }
+    .dark .vs__selected {
+        @apply text-gray-400;
+    }
+    .dark .vs__search {
+        border: 0;
+    }
+
+    /* ---- Form elements ---- */
+    .dark input,
+    .dark textarea,
+    .dark select {
+        @apply bg-gray-800 border-gray-600 text-gray-100;
+    }
+    .dark option {
+        @apply bg-gray-700;
+    }
+
+    /* ---- Badges ---- */
+    .dark .bg-green-100 {
+        background-color: #22c55e;
+    }
+    .dark .bg-red-100 {
+        background-color: #ef4444;
+    }
+    .dark .bg-yellow-100 {
+        background-color: #eab308;
+    }
+
+    /* ---- Borders ---- */
+    .dark .border-b,
+    .dark .border-t {
+        @apply border-gray-700;
+    }
+
+    /* ---- Text elements ---- */
+    .dark h1,
+    .dark h2,
+    .dark h3,
+    .dark h4,
+    .dark h5,
+    .dark h6,
+    .dark p,
+    .dark td,
+    .dark label,
+    .dark th,
+    .dark tr,
+    .dark ul,
+    .dark li,
+    .dark ol,
+    .dark div {
+        color: #e5e7eb;
+    }
+}
