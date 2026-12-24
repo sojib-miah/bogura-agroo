@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
+        $middleware->redirectGuestsTo('/admin/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
@@ -25,8 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 return Inertia::render('Errors/Error', [
                     'status' => $response->getStatusCode(),
                 ])
-                ->toResponse($request)
-                ->setStatusCode($response->getStatusCode());
+                    ->toResponse($request)
+                    ->setStatusCode($response->getStatusCode());
             }
 
             if ($response->getStatusCode() === 419) {
