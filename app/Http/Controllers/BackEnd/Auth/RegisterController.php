@@ -36,8 +36,8 @@ class RegisterController extends Controller
             'termes' => true,
         ]);
 
-        auth()->login($user);
+        // auth()->login($user);
 
-        return redirect()->route('admin.dashboard')->with('status', 'Register SuccessFull!');
+        return redirect()->route('admin.login')->with('status', 'Register SuccessFull!');
     }
 }

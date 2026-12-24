@@ -1,12 +1,5 @@
 <script setup>
-import {
-    ref,
-    onMounted,
-    onBeforeUnmount,
-    watch,
-    computed,
-    nextTick,
-} from "vue";
+import { ref, onMounted, onBeforeUnmount, watch, computed } from "vue";
 import { Editor, EditorContent } from "@tiptap/vue-3";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Underline } from "@tiptap/extension-underline";
@@ -37,11 +30,13 @@ const showColorPicker = ref(false);
 const showTableMenu = ref(false);
 const isLinkPopupOpen = ref(false);
 const linkUrl = ref("");
-
-// Image state
 const showImageToolbar = ref(false);
 const imageAttrs = ref({ width: null, alignment: "center" });
 const imageInsertRange = ref(null);
+
+/* Upload state */
+const isUploading = ref(false);
+const uploadError = ref("");
 
 const colors = [
     "#000000",
@@ -63,37 +58,28 @@ const colors = [
 ];
 
 /* ============================================================
- * TipTap Image with width/alignment attributes
+ * CustomImage with width + alignment attributes
  * ============================================================ */
 const CustomImage = Image.configure({
     inline: false,
     allowBase64: true,
-    HTMLAttributes: {
-        class: "editor-img",
-    },
+    HTMLAttributes: { class: "editor-img" },
 }).extend({
     addAttributes() {
         return {
             ...this.parent?.(),
-
             width: {
                 default: null,
-                parseHTML: (el) => {
-                    const styleWidth = el.style.width;
-                    const attrWidth = el.getAttribute("width");
-                    return styleWidth || attrWidth || null;
-                },
+                parseHTML: (el) =>
+                    el.style.width || el.getAttribute("width") || null,
                 renderHTML: (attrs) => {
                     if (!attrs.width) return {};
                     const width = /^\d+$/.test(String(attrs.width))
                         ? `${attrs.width}px`
                         : attrs.width;
-                    return {
-                        style: `width: ${width}; height: auto;`,
-                    };
+                    return { style: `width: ${width}; height: auto;` };
                 },
             },
-
             alignment: {
                 default: "center",
                 parseHTML: (el) => el.getAttribute("data-align") || "center",
@@ -150,7 +136,6 @@ onMounted(() => {
         },
     });
 
-    // Selection change listeners
     editor.value.on("selectionUpdate", refreshImageToolbar);
     editor.value.on("blur", () => {
         setTimeout(() => {
@@ -200,11 +185,13 @@ const setColor = (color) => {
 const toggleColorPicker = () => {
     showColorPicker.value = !showColorPicker.value;
     showTableMenu.value = false;
+    isLinkPopupOpen.value = false;
 };
 
 const toggleTableMenu = () => {
     showTableMenu.value = !showTableMenu.value;
     showColorPicker.value = false;
+    isLinkPopupOpen.value = false;
 };
 
 /* ============================================================
@@ -218,6 +205,8 @@ const addLink = () => {
     const prev = editor.value?.getAttributes("link").href || "";
     linkUrl.value = prev;
     isLinkPopupOpen.value = true;
+    showColorPicker.value = false;
+    showTableMenu.value = false;
 };
 
 const applyLink = () => {
@@ -240,15 +229,11 @@ const removeLink = () => {
 };
 
 /* ============================================================
- * Image upload + image formatting
+ * Image upload
  * ============================================================ */
-
 function rememberImageSelection() {
     if (!editor.value) return;
-
     const selection = editor.value.state.selection;
-
-    // If an existing image is selected, insert the next image after it.
     if (selection.node?.type?.name === "image") {
         imageInsertRange.value = { from: selection.to, to: selection.to };
     } else {
@@ -260,20 +245,23 @@ async function addImage(e) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    uploadError.value = "";
+
     if (!file.type.startsWith("image/")) {
-        alert("Please select an image file.");
+        uploadError.value = "Please select an image file.";
         e.target.value = "";
         return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-        alert("Image size must be 2 MB or less.");
+        uploadError.value = "Image size must be 2 MB or less.";
         e.target.value = "";
         return;
     }
 
     const savedRange = imageInsertRange.value;
     const editorInstance = editor.value;
+    isUploading.value = true;
 
     try {
         const fd = new FormData();
@@ -285,7 +273,6 @@ async function addImage(e) {
 
         if (!data?.url) throw new Error("Upload response URL is missing.");
 
-        // Insert a separate image node. Never replace the complete editor HTML.
         const docSize = editorInstance.state.doc.content.size;
         let from = savedRange?.from ?? editorInstance.state.selection.from;
         let to = savedRange?.to ?? editorInstance.state.selection.to;
@@ -313,20 +300,18 @@ async function addImage(e) {
 
         imageInsertRange.value = null;
     } catch (err) {
-        console.error("Image upload failed:", err);
-        alert(
+        uploadError.value =
             err.response?.data?.errors?.image?.[0] ||
-                err.response?.data?.message ||
-                "Image upload failed. Please try again.",
-        );
+            err.response?.data?.message ||
+            "Image upload failed. Please try again.";
     } finally {
+        isUploading.value = false;
         e.target.value = "";
     }
 }
 
 function refreshImageToolbar() {
     if (!editor.value) return;
-
     if (editor.value.isActive("image")) {
         const attrs = editor.value.getAttributes("image");
         imageAttrs.value = {
@@ -344,13 +329,13 @@ function setImageWidth(width) {
     imageAttrs.value.width = width;
 }
 
-function setImageAlign(align) {
+function setImageAlign(alignment) {
     editor.value
         ?.chain()
         .focus()
-        .updateAttributes("image", { alignment: align })
+        .updateAttributes("image", { alignment })
         .run();
-    imageAttrs.value.alignment = align;
+    imageAttrs.value.alignment = alignment;
 }
 
 function deleteImage() {
@@ -400,8 +385,7 @@ const charCount = computed(() => {
  * Click outside
  * ============================================================ */
 function handleClickOutside(e) {
-    const target = e.target;
-    if (!target.closest(".editor-toolbar")) {
+    if (!e.target.closest(".editor-toolbar")) {
         showColorPicker.value = false;
         showTableMenu.value = false;
         isLinkPopupOpen.value = false;
@@ -472,7 +456,7 @@ function handleClickOutside(e) {
                 </button>
             </div>
 
-            <!-- Bold / Italic / Underline / Strike -->
+            <!-- Format -->
             <div class="tb-group">
                 <button
                     type="button"
@@ -675,14 +659,17 @@ function handleClickOutside(e) {
             <div class="tb-group">
                 <label
                     class="tb-btn cursor-pointer"
+                    :class="{ 'is-loading': isUploading }"
                     title="Insert image"
                     @click="rememberImageSelection"
                 >
-                    <i class="fa-regular fa-image"></i>
+                    <i v-if="!isUploading" class="fa-regular fa-image"></i>
+                    <i v-else class="fa-solid fa-spinner fa-spin"></i>
                     <input
                         type="file"
                         hidden
                         accept="image/*"
+                        :disabled="isUploading"
                         @change="addImage"
                     />
                 </label>
@@ -713,7 +700,7 @@ function handleClickOutside(e) {
                         ></button>
                     </div>
                     <div
-                        class="pt-2 mt-2 border-t border-slate-200 flex flex-col gap-1"
+                        class="pt-2 mt-2 border-t border-slate-200 dark:border-gray-700 flex flex-col gap-1"
                     >
                         <button
                             type="button"
@@ -733,7 +720,7 @@ function handleClickOutside(e) {
                         </button>
                         <button
                             type="button"
-                            class="table-action text-red-600 hover:bg-red-50"
+                            class="table-action text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30"
                             @click="deleteTable"
                             :disabled="!isInTable"
                         >
@@ -788,6 +775,19 @@ function handleClickOutside(e) {
                     ></i>
                 </button>
             </div>
+        </div>
+
+        <!-- Upload error banner -->
+        <div v-if="uploadError" class="editor-banner error">
+            <i class="fa-solid fa-circle-exclamation mr-1"></i>
+            {{ uploadError }}
+            <button
+                type="button"
+                class="ml-auto text-xs underline"
+                @click="uploadError = ''"
+            >
+                Dismiss
+            </button>
         </div>
 
         <!-- ==================== EDITOR CONTENT ==================== -->
@@ -881,21 +881,25 @@ function handleClickOutside(e) {
 
             <button
                 type="button"
-                class="tb-btn text-red-600"
+                class="tb-btn text-red-600 dark:text-red-400"
                 @click="deleteImage"
                 title="Delete image"
             >
                 <i class="fa-solid fa-trash"></i>
             </button>
 
-            <span class="ml-auto text-[11px] text-slate-400 italic">
-                Select an image to resize or align it
+            <span
+                class="ml-auto text-[11px] text-slate-400 dark:text-gray-500 italic hidden sm:inline"
+            >
+                Select an image to resize or align
             </span>
         </div>
 
         <!-- ==================== FOOTER ==================== -->
         <div class="editor-footer">
-            <div class="flex items-center gap-4 text-xs text-slate-500">
+            <div
+                class="flex items-center gap-4 text-xs text-slate-500 dark:text-gray-400"
+            >
                 <span
                     ><i class="fa-regular fa-file-word mr-1"></i
                     >{{ wordCount }} words</span
@@ -905,9 +909,10 @@ function handleClickOutside(e) {
                     >{{ charCount }} chars</span
                 >
             </div>
-            <div class="text-xs text-slate-400">
-                <i class="fa-solid fa-circle-info mr-1"></i>
-                Rich text supported
+            <div
+                class="text-xs text-slate-400 dark:text-gray-500 hidden sm:block"
+            >
+                <i class="fa-solid fa-circle-info mr-1"></i>Rich text supported
             </div>
         </div>
 
@@ -929,12 +934,10 @@ function handleClickOutside(e) {
         border-color 0.2s,
         box-shadow 0.2s;
 }
-
 .premium-editor:focus-within {
-    border-color: #00930c;
-    box-shadow: 0 0 0 3px rgba(0, 147, 12, 0.1);
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
 }
-
 .premium-editor.is-fullscreen {
     position: fixed;
     inset: 0;
@@ -943,7 +946,6 @@ function handleClickOutside(e) {
     display: flex;
     flex-direction: column;
 }
-
 .premium-editor.is-fullscreen .editor-content-area {
     flex: 1;
     overflow-y: auto;
@@ -992,26 +994,26 @@ function handleClickOutside(e) {
         color 0.15s;
     font-family: inherit;
 }
-
 .tb-btn:hover {
     background: #f1f5f9;
-    color: #00930c;
+    color: #6366f1;
 }
-
 .tb-btn.is-active {
-    background: linear-gradient(135deg, #00930c, #00b515);
+    background: linear-gradient(135deg, #6366f1, #818cf8);
     color: #fff;
-    box-shadow: 0 2px 6px -2px rgba(0, 147, 12, 0.5);
+    box-shadow: 0 2px 6px -2px rgba(99, 102, 241, 0.5);
 }
-
 .tb-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
 }
-
 .tb-btn i {
     font-size: 13px;
     line-height: 1;
+}
+.tb-btn.is-loading {
+    pointer-events: none;
+    opacity: 0.7;
 }
 
 /* ============ POPOVERS ============ */
@@ -1028,7 +1030,6 @@ function handleClickOutside(e) {
     min-width: 220px;
     animation: popIn 0.15s ease;
 }
-
 @keyframes popIn {
     from {
         opacity: 0;
@@ -1039,7 +1040,6 @@ function handleClickOutside(e) {
         transform: translateY(0);
     }
 }
-
 .popover-title {
     font-size: 12px;
     font-weight: 700;
@@ -1048,7 +1048,6 @@ function handleClickOutside(e) {
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
-
 .color-popover {
     min-width: 200px;
 }
@@ -1112,8 +1111,8 @@ function handleClickOutside(e) {
     transition: border-color 0.2s;
 }
 .link-input:focus {
-    border-color: #00930c;
-    box-shadow: 0 0 0 2px rgba(0, 147, 12, 0.1);
+    border-color: #6366f1;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12);
 }
 .pop-btn {
     flex: 1;
@@ -1131,12 +1130,12 @@ function handleClickOutside(e) {
     background: #f1f5f9;
 }
 .pop-btn.primary {
-    background: linear-gradient(135deg, #00930c, #00b515);
+    background: linear-gradient(135deg, #6366f1, #818cf8);
     color: #fff;
-    border-color: #00930c;
+    border-color: #6366f1;
 }
 .pop-btn.primary:hover {
-    background: linear-gradient(135deg, #007b0a, #009313);
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
 }
 
 .table-popover {
@@ -1157,8 +1156,8 @@ function handleClickOutside(e) {
     transition: all 0.15s;
 }
 .table-cell-btn:hover {
-    background: #00930c;
-    border-color: #00930c;
+    background: #6366f1;
+    border-color: #6366f1;
 }
 .table-action {
     display: flex;
@@ -1183,17 +1182,29 @@ function handleClickOutside(e) {
     cursor: not-allowed;
 }
 
+/* ============ BANNER ============ */
+.editor-banner {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 12px;
+    border-bottom: 1px solid transparent;
+}
+.editor-banner.error {
+    background: #fef2f2;
+    color: #dc2626;
+    border-bottom-color: #fecaca;
+}
+
 /* ============ CONTENT AREA ============ */
 .editor-content-area {
     cursor: text;
     background: #fff;
     position: relative;
 }
-
 .editor-content {
     min-height: 300px;
 }
-
 .premium-editor.is-fullscreen .editor-content {
     min-height: calc(100vh - 200px);
 }
@@ -1204,28 +1215,26 @@ function handleClickOutside(e) {
     align-items: center;
     gap: 4px;
     padding: 8px 10px;
-    background: #f0fdf4;
-    border-top: 1px solid #bbf7d0;
-    border-bottom: 1px solid #bbf7d0;
+    background: #eef2ff;
+    border-top: 1px solid #c7d2fe;
+    border-bottom: 1px solid #c7d2fe;
     flex-wrap: wrap;
     position: sticky;
     bottom: 0;
     z-index: 15;
-    box-shadow: 0 -2px 8px rgba(0, 147, 12, 0.06);
+    box-shadow: 0 -2px 8px rgba(99, 102, 241, 0.06);
 }
-
 .image-toolbar .toolbar-label {
     font-size: 11px;
     font-weight: 700;
-    color: #166534;
+    color: #4338ca;
     text-transform: uppercase;
     margin-right: 4px;
 }
-
 .image-toolbar .toolbar-sep {
     width: 1px;
     height: 20px;
-    background: #bbf7d0;
+    background: #c7d2fe;
     margin: 0 6px;
 }
 
@@ -1239,7 +1248,6 @@ function handleClickOutside(e) {
     border-top: 1px solid #e2e8f0;
     font-size: 11px;
 }
-
 .editor-error {
     color: #dc2626;
     font-size: 12px;
@@ -1248,10 +1256,111 @@ function handleClickOutside(e) {
     border-top: 1px solid #fecaca;
 }
 
+/* ============ DARK MODE ============ */
+:global(.dark) .premium-editor {
+    border-color: #374151;
+    background: #1f2937;
+    box-shadow: none;
+}
+:global(.dark) .premium-editor:focus-within {
+    border-color: #818cf8;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+}
+:global(.dark) .editor-toolbar {
+    background: linear-gradient(to bottom, #111827, #1f2937);
+    border-bottom-color: #374151;
+}
+:global(.dark) .tb-group {
+    background: #1f2937;
+    border-color: #374151;
+}
+:global(.dark) .tb-btn {
+    color: #d1d5db;
+}
+:global(.dark) .tb-btn:hover {
+    background: #374151;
+    color: #a5b4fc;
+}
+:global(.dark) .tb-btn.is-active {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff;
+}
+:global(.dark) .tb-popover {
+    background: #1f2937;
+    border-color: #374151;
+}
+:global(.dark) .popover-title {
+    color: #e5e7eb;
+}
+:global(.dark) .link-input {
+    background: #111827;
+    border-color: #374151;
+    color: #e5e7eb;
+}
+:global(.dark) .link-input:focus {
+    border-color: #818cf8;
+}
+:global(.dark) .pop-btn {
+    background: #111827;
+    border-color: #374151;
+    color: #d1d5db;
+}
+:global(.dark) .pop-btn:hover {
+    background: #374151;
+}
+:global(.dark) .pop-btn.primary {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff;
+    border-color: #4f46e5;
+}
+:global(.dark) .table-cell-btn {
+    background: #111827;
+    border-color: #374151;
+}
+:global(.dark) .table-action {
+    color: #d1d5db;
+}
+:global(.dark) .table-action:hover:not(:disabled) {
+    background: #374151;
+}
+:global(.dark) .color-reset {
+    background: #111827;
+    border-color: #374151;
+    color: #9ca3af;
+}
+:global(.dark) .editor-content-area {
+    background: #1f2937;
+}
+:global(.dark) .image-toolbar {
+    background: #312e81;
+    border-color: #4338ca;
+}
+:global(.dark) .image-toolbar .toolbar-label {
+    color: #c7d2fe;
+}
+:global(.dark) .image-toolbar .toolbar-sep {
+    background: #4338ca;
+}
+:global(.dark) .editor-footer {
+    background: #111827;
+    border-top-color: #374151;
+}
+:global(.dark) .editor-banner.error {
+    background: #7f1d1d;
+    color: #fecaca;
+    border-bottom-color: #b91c1c;
+}
+:global(.dark) .editor-error {
+    background: #7f1d1d;
+    color: #fecaca;
+    border-top-color: #b91c1c;
+}
+
 /* ============ RESPONSIVE ============ */
 @media (max-width: 640px) {
     .editor-toolbar {
         padding: 6px;
+        gap: 3px;
     }
     .tb-btn {
         min-width: 28px;
@@ -1264,15 +1373,40 @@ function handleClickOutside(e) {
     }
     .tb-popover {
         min-width: 180px;
+        left: auto;
+        right: 0;
     }
     .color-grid {
         grid-template-columns: repeat(6, 1fr);
+    }
+    .image-toolbar {
+        padding: 6px;
+    }
+    .editor-content {
+        min-height: 240px;
+    }
+    .prose-editor {
+        padding: 12px 14px;
+        font-size: 14px;
+    }
+    .prose-editor h1 {
+        font-size: 22px;
+    }
+    .prose-editor h2 {
+        font-size: 18px;
+    }
+    .prose-editor h3 {
+        font-size: 16px;
+    }
+    .editor-footer {
+        padding: 5px 10px;
+        font-size: 10px;
     }
 }
 </style>
 
 <!-- ============================================================
- * Global ProseMirror styles (NOT scoped) — required for content
+ * Global ProseMirror styles (NOT scoped)
  * ============================================================ -->
 <style>
 .prose-editor {
@@ -1286,7 +1420,6 @@ function handleClickOutside(e) {
     outline: none;
     position: relative;
 }
-
 .prose-editor > * + * {
     margin-top: 12px;
 }
@@ -1336,10 +1469,10 @@ function handleClickOutside(e) {
 }
 
 .prose-editor blockquote {
-    border-left: 4px solid #00930c;
+    border-left: 4px solid #6366f1;
     padding: 8px 16px;
     margin: 12px 0;
-    background: #f0fdf4;
+    background: #eef2ff;
     border-radius: 0 6px 6px 0;
     color: #334155;
     font-style: italic;
@@ -1355,7 +1488,6 @@ function handleClickOutside(e) {
     font-size: 13px;
     line-height: 1.6;
 }
-
 .prose-editor code {
     background: #f1f5f9;
     color: #db2777;
@@ -1372,19 +1504,17 @@ function handleClickOutside(e) {
 
 .prose-editor a,
 .prose-editor .editor-link {
-    color: #0284c7;
+    color: #6366f1;
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
     transition: color 0.15s;
 }
 .prose-editor a:hover {
-    color: #0369a1;
+    color: #4f46e5;
 }
 
-/* ============================================================
- * IMAGE — the important part
- * ============================================================ */
+/* IMAGES */
 .prose-editor img,
 .prose-editor .editor-img {
     max-width: 100%;
@@ -1397,45 +1527,28 @@ function handleClickOutside(e) {
     transition:
         outline 0.15s,
         box-shadow 0.15s;
-    /* NOT setting max-height — user controls size */
 }
-
-/* Selected image highlight */
 .prose-editor img.ProseMirror-selectednode {
-    outline: 3px solid #00930c;
+    outline: 3px solid #6366f1;
     outline-offset: 2px;
-    box-shadow: 0 4px 16px rgba(0, 147, 12, 0.2);
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.2);
 }
-
-/* Alignment via data-align attribute */
 .prose-editor img[data-align="left"] {
-    margin-left: 0;
-    margin-right: auto;
-    margin-top: 12px;
-    margin-bottom: 12px;
+    margin: 12px auto 12px 0;
 }
 .prose-editor img[data-align="center"] {
-    margin-left: auto;
-    margin-right: auto;
-    margin-top: 12px;
-    margin-bottom: 12px;
+    margin: 12px auto;
 }
 .prose-editor img[data-align="right"] {
-    margin-left: auto;
-    margin-right: 0;
-    margin-top: 12px;
-    margin-bottom: 12px;
+    margin: 12px 0 12px auto;
 }
 
-/* ============================================================
- * Tables / HR / Misc
- * ============================================================ */
+/* TABLES */
 .prose-editor hr {
     border: none;
     border-top: 2px solid #e2e8f0;
     margin: 20px 0;
 }
-
 .prose-editor table {
     width: 100%;
     border-collapse: collapse;
@@ -1466,7 +1579,7 @@ function handleClickOutside(e) {
     content: "";
     position: absolute;
     inset: 0;
-    background: rgba(0, 147, 12, 0.1);
+    background: rgba(99, 102, 241, 0.1);
     pointer-events: none;
 }
 .prose-editor .column-resize-handle {
@@ -1475,7 +1588,7 @@ function handleClickOutside(e) {
     top: 0;
     bottom: 0;
     width: 4px;
-    background: #00930c;
+    background: #6366f1;
     pointer-events: none;
 }
 .prose-editor.resize-cursor {
@@ -1490,9 +1603,8 @@ function handleClickOutside(e) {
     height: 0;
     pointer-events: none;
 }
-
 .prose-editor ::selection {
-    background: rgba(0, 147, 12, 0.2);
+    background: rgba(99, 102, 241, 0.2);
 }
 
 .editor-content-area::-webkit-scrollbar {
@@ -1504,5 +1616,62 @@ function handleClickOutside(e) {
 }
 .editor-content-area::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+}
+
+/* DARK MODE — global content styles */
+.dark .prose-editor {
+    color: #e5e7eb;
+}
+.dark .prose-editor h1,
+.dark .prose-editor h2,
+.dark .prose-editor h3 {
+    color: #f9fafb;
+}
+.dark .prose-editor blockquote {
+    background: #312e81;
+    border-left-color: #818cf8;
+    color: #c7d2fe;
+}
+.dark .prose-editor code {
+    background: #374151;
+    color: #f472b6;
+}
+.dark .prose-editor pre {
+    background: #111827;
+    color: #e2e8f0;
+}
+.dark .prose-editor img,
+.dark .prose-editor .editor-img {
+    border-color: #374151;
+}
+.dark .prose-editor th {
+    background: #111827;
+    color: #e5e7eb;
+}
+.dark .prose-editor th,
+.dark .prose-editor td {
+    border-color: #374151;
+}
+.dark .prose-editor td {
+    background: #1f2937;
+}
+.dark .prose-editor hr {
+    border-top-color: #374151;
+}
+.dark .prose-editor a,
+.dark .prose-editor .editor-link {
+    color: #a5b4fc;
+}
+.dark .prose-editor a:hover {
+    color: #c7d2fe;
+}
+.dark .prose-editor p.is-editor-empty:first-child::before {
+    color: #6b7280;
+}
+.dark .editor-content-area::-webkit-scrollbar-thumb {
+    background: #4b5563;
+}
+.dark .editor-content-area::-webkit-scrollbar-thumb:hover {
+    background: #6b7280;
 }
 </style>

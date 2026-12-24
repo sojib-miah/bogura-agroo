@@ -2,7 +2,6 @@
 import { Head, Link, useForm, usePage } from "@inertiajs/vue3";
 import { route } from "ziggy-js";
 import TextInput from "@/Shared/TextInput.vue";
-import FlashMessage from "@/Shared/FlashMessage.vue";
 
 const page = usePage();
 const form = useForm({
@@ -63,25 +62,6 @@ function submit() {
                 Enter your new password below.
             </p>
 
-            <!-- FLASH MESSAGES -->
-            <div class="space-y-2 mb-4">
-                <FlashMessage
-                    v-if="$page.props.flash?.status"
-                    :message="$page.props.flash.status"
-                    type="success"
-                />
-                <FlashMessage
-                    v-if="$page.props.flash?.error"
-                    :message="$page.props.flash.error"
-                    type="error"
-                />
-                <FlashMessage
-                    v-if="$page.props.flash?.warning"
-                    :message="$page.props.flash.warning"
-                    type="warning"
-                />
-            </div>
-
             <!-- FORM -->
             <form @submit.prevent="submit" class="space-y-4">
                 <TextInput
@@ -116,7 +96,7 @@ function submit() {
                     class="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-3 pt-2"
                 >
                     <Link
-                        :href="route('login')"
+                        :href="route('admin.login')"
                         class="inline-flex items-center justify-center gap-2 text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200 underline underline-offset-4 transition-colors"
                     >
                         <i class="fa-solid fa-arrow-left-long"></i>

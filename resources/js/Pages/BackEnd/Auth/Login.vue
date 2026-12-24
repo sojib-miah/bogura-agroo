@@ -20,6 +20,13 @@ function submit() {
 <template>
     <Head title="Login" />
 
+    <!-- FLASH MESSAGES -->
+    <FlashMessage
+        v-if="$page.props.flash?.status"
+        :message="$page.props.flash.status"
+        type="success"
+    />
+
     <div
         class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-900 via-indigo-800 to-indigo-950 dark:from-gray-900 dark:via-gray-900 dark:to-black p-4 sm:p-6"
     >
@@ -62,25 +69,6 @@ function submit() {
             >
                 Login to your admin account
             </p>
-
-            <!-- FLASH MESSAGES -->
-            <div class="space-y-2 mb-4">
-                <FlashMessage
-                    v-if="$page.props.flash?.status"
-                    :message="$page.props.flash.status"
-                    type="success"
-                />
-                <FlashMessage
-                    v-if="$page.props.flash?.error"
-                    :message="$page.props.flash.error"
-                    type="error"
-                />
-                <FlashMessage
-                    v-if="$page.props.flash?.warning"
-                    :message="$page.props.flash.warning"
-                    type="warning"
-                />
-            </div>
 
             <!-- FORM -->
             <form @submit.prevent="submit" class="space-y-4">

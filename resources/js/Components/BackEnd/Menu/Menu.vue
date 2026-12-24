@@ -21,17 +21,17 @@ const menu = ref([
         children: [
             {
                 title: "Create Permission",
-                route: "permissions.index",
+                route: "admin.permissions.index",
                 icon: "fa-solid fa-unlock",
             },
             {
                 title: "Create Role",
-                route: "roles.index",
+                route: "admin.roles.index",
                 icon: "fa-regular fa-user",
             },
             {
                 title: "Create User",
-                route: "users.index",
+                route: "admin.users.index",
                 icon: "fa-solid fa-users",
             },
             {

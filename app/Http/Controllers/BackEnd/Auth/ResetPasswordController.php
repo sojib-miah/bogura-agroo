@@ -4,14 +4,18 @@ namespace App\Http\Controllers\BackEnd\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Inertia\Inertia;
 
 class ResetPasswordController extends Controller
 {
-     public function create(Request $request, $token)
+    public function create(Request $request, $token)
     {
+        if (Auth::check()) {
+            return redirect()->route('admin.dashboard');
+        }
         return Inertia::render('BackEnd/Auth/ResetPassword', [
             'token' => $token,
             'email' => $request->email,
@@ -34,7 +38,7 @@ class ResetPasswordController extends Controller
         );
 
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'Password reset successful!')
+            ? redirect()->route('admin.login')->with('status', 'Password reset successful!')
             : back()->withErrors(['email' => __($status)]);
     }
 }

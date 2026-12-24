@@ -22,12 +22,12 @@ class LoginController extends Controller
     public function Adminlogin(Request $request)
     {
         $credentials = $request->validate([
-            'login'    => 'required|string',
+            'login' => 'required|string',
             'password' => 'required|string',
         ]);
 
         $loginType = filter_var($credentials['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'name';
-        $remember  = $request->boolean('remember');
+        $remember = $request->boolean('remember');
 
         if (Auth::attempt([$loginType => $credentials['login'], 'password' => $credentials['password']], $remember)) {
             $request->session()->regenerate();
@@ -49,6 +49,6 @@ class LoginController extends Controller
         Auth::logout();
         request()->session()->invalidate();
         request()->session()->regenerateToken();
-        return redirect()->route('login')->with('status', 'Logout Successfull!');
+        return redirect()->route('admin.login')->with('status', 'Logout Successfull!');
     }
 }

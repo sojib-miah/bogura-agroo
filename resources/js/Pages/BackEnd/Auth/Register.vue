@@ -2,7 +2,6 @@
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import { route } from "ziggy-js";
 import TextInput from "@/Shared/TextInput.vue";
-import FlashMessage from "@/Shared/FlashMessage.vue";
 
 const form = useForm({
     name: "",
@@ -62,25 +61,6 @@ function submit() {
             >
                 Fill in the details below to get started.
             </p>
-
-            <!-- FLASH MESSAGES -->
-            <div class="space-y-2 mb-4">
-                <FlashMessage
-                    v-if="$page.props.flash?.status"
-                    :message="$page.props.flash.status"
-                    type="success"
-                />
-                <FlashMessage
-                    v-if="$page.props.flash?.error"
-                    :message="$page.props.flash.error"
-                    type="error"
-                />
-                <FlashMessage
-                    v-if="$page.props.flash?.warning"
-                    :message="$page.props.flash.warning"
-                    type="warning"
-                />
-            </div>
 
             <!-- FORM -->
             <form @submit.prevent="submit" class="space-y-4">
@@ -177,7 +157,7 @@ function submit() {
 
             <!-- LOGIN LINK -->
             <Link
-                :href="route('login')"
+                :href="route('admin.login')"
                 class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg text-sm font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-100 dark:border-indigo-800 transition-colors"
             >
                 <i class="fa-solid fa-right-to-bracket"></i>

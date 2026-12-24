@@ -34,11 +34,10 @@ button {
 .z-999 {
     z-index: 999;
 }
-
 .form-input,
 .form-textarea,
 .form-select {
-    @apply p-2 block w-full border text-gray-700 bg-white font-robo rounded text-left appearance-none relative leading-0
+    @apply p-2 block w-full border text-gray-700 bg-white font-robo rounded text-left appearance-none relative leading-tight
            dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600;
 }
 .form-input::placeholder,

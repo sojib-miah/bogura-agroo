@@ -22,7 +22,7 @@ Route::prefix('admin')->group(function () {
     Route::post('/register', [RegisterController::class, 'store']);
 
     // Login
-    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('admin.login');
     Route::post('/login', [LoginController::class, 'Adminlogin']);
 
     // logout 
@@ -36,25 +36,21 @@ Route::prefix('admin')->group(function () {
     Route::post('/reset-password', [ResetPasswordController::class, 'store']);
 });
 
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    // dashboard 
+    Route::get('/dashboard', [DashBoardController::class, 'dashBoard'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
-    Route::prefix('admin')->group(function () {
+    // profile 
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-        // dashboard 
-        Route::get('/dashboard', [DashBoardController::class, 'dashBoard'])->name('admin.dashboard');
+    // Site Setting
+    Route::get('/sitesettings', [SiteSettingController::class, 'siteSetting'])->name('sitesetting');
+    Route::post('/sitesetting/update', [SiteSettingController::class, 'siteSettingUpdate'])->name('sitesetting.update');
 
-        // profile 
-        Route::get('/profile', [ProfileController::class, 'edit'])->name('admin.profile');
-        Route::post('/profile', [ProfileController::class, 'update'])->name('admin.profile.update');
-
-         // Site Setting
-        Route::get('/sitesettings', [SiteSettingController::class, 'siteSetting'])->name('admin.sitesetting');
-        Route::post('/sitesetting/update', [SiteSettingController::class, 'siteSettingUpdate'])->name('admin.sitesetting.update');
-
-        Route::resource('users', UserController::class);
-        Route::resource('roles', RoleController::class);
-        Route::resource('permissions', PermissionController::class);
-    });
+    Route::resource('users', UserController::class);
+    Route::resource('roles', RoleController::class);
+    Route::resource('permissions', PermissionController::class);
 });
 
 

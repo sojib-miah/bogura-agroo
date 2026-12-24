@@ -20,9 +20,6 @@ class ForgotPasswordController extends Controller
 
     public function store(Request $request)
     {
-        // if (Auth::check()) {
-        //     return redirect()->route('admin.dashboard');
-        // }
         $request->validate(['email' => 'required|email|exists:users']);
         Password::sendResetLink($request->only('email'));
         return back()->with('status', 'Password reset link sent!');
