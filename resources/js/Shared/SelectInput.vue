@@ -1,7 +1,6 @@
 <script setup>
 import Vue3Select from "vue3-select";
 import "vue3-select/dist/vue3-select.css";
-import "vue3-select/dist/style.css";
 import { computed } from "vue";
 
 const props = defineProps({
@@ -99,6 +98,8 @@ function update(value) {
 </template>
 
 <style>
+@reference "../../css/app.css";
+
 /* Base control */
 .select-input .vs__dropdown-toggle {
     @apply w-full min-h-[42px] px-1 py-1 rounded-lg border border-gray-200 bg-white transition-all duration-200;

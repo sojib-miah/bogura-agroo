@@ -16,6 +16,21 @@ const menu = ref([
         icon: "fa-solid fa-gauge-high",
     },
     {
+        title: "Vendors",
+        route: "admin.vendors.index",
+        icon: "fa-solid fa-users",
+    },
+    {
+        title: "Categories",
+        route: "admin.categories.index",
+        icon: "fa-solid fa-layer-group",
+    },
+    {
+        title: "Brands",
+        route: "admin.brands.index",
+        icon: "fa-brands fa-square-font-awesome-stroke",
+    },
+    {
         title: "Setting",
         icon: "fa-solid fa-gear",
         children: [

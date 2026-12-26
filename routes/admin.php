@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\VendorController;
 use App\Http\Controllers\BackEnd\Auth\ForgotPasswordController;
 use App\Http\Controllers\BackEnd\Auth\LoginController;
 use App\Http\Controllers\BackEnd\Auth\RegisterController;
@@ -51,6 +54,19 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::resource('users', UserController::class);
     Route::resource('roles', RoleController::class);
     Route::resource('permissions', PermissionController::class);
+
+    // Vendors
+    Route::get('/vendors', [VendorController::class, 'index'])->name('vendors.index');
+    Route::post('/vendors/{vendor}/approve', [VendorController::class, 'approve'])->name('vendors.approve');
+    Route::post('/vendors/{vendor}/reject', [VendorController::class, 'reject'])->name('vendors.reject');
+    Route::patch('/vendors/{vendor}/commission', [VendorController::class, 'updateCommission'])->name('vendors.commission');
+    Route::delete('/vendors/{vendor}', [VendorController::class, 'destroy'])->name('vendors.destroy');
+
+    // Categories
+    Route::resource('categories', CategoryController::class);
+
+    // Brands
+    Route::resource('brands', BrandController::class);
 });
 
 

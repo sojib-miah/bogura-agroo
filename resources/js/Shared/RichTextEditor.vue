@@ -1674,4 +1674,19 @@ function handleClickOutside(e) {
 .dark .editor-content-area::-webkit-scrollbar-thumb:hover {
     background: #6b7280;
 }
+
+/* // routes/web.php
+Route::post('/editor/upload-image', [EditorController::class, 'uploadImage'])
+    ->name('editor.uploadImage');
+
+// EditorController
+public function uploadImage(Request $request)
+{
+    $request->validate([
+        'image' => 'required|image|max:2048', // 2MB
+    ]);
+
+    $path = $request->file('image')->store('editor', 'public');
+    return response()->json(['url' => Storage::url($path)]);
+} */
 </style>

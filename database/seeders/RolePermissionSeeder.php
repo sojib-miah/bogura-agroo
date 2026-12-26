@@ -13,32 +13,70 @@ class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        // Reset cached roles and permissions
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Create Permissions
+        // ============================================================
+        // PERMISSIONS
+        // ============================================================
         $permissions = [
+            // Dashboard
             'view dashboard',
 
+            // Users
             'view users',
             'create users',
             'edit users',
             'delete users',
 
+            // Roles
             'view roles',
             'create roles',
             'edit roles',
             'delete roles',
 
+            // Permissions
             'view permissions',
             'create permissions',
             'edit permissions',
             'delete permissions',
 
+            // Posts (existing)
             'view posts',
             'create posts',
             'edit posts',
             'delete posts',
+
+            // ============ NEW: Marketplace ============
+            // Vendors
+            'view vendors',
+            'create vendors',
+            'edit vendors',
+            'delete vendors',
+            'approve vendors',
+            'manage commission',
+
+            // Categories
+            'view categories',
+            'create categories',
+            'edit categories',
+            'delete categories',
+
+            // Brands
+            'view brands',
+            'create brands',
+            'edit brands',
+            'delete brands',
+
+            // Products
+            'view products',
+            'create products',
+            'edit products',
+            'delete products',
+
+            // Orders
+            'view orders',
+            'edit orders',
+            'delete orders',
         ];
 
         foreach ($permissions as $permission) {
@@ -48,34 +86,27 @@ class RolePermissionSeeder extends Seeder
             ]);
         }
 
-        // Create Roles
-        $supAdmin = Role::firstOrCreate([
-            'name' => 'sup_admin',
-            'guard_name' => 'web',
-        ]);
+        // ============================================================
+        // ROLES
+        // ============================================================
+        $supAdmin = Role::firstOrCreate(['name' => 'sup_admin', 'guard_name' => 'web']);
+        $admin = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $subAdmin = Role::firstOrCreate(['name' => 'sub_admin', 'guard_name' => 'web']);
+        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
 
-        $admin = Role::firstOrCreate([
-            'name' => 'admin',
-            'guard_name' => 'web',
-        ]);
+        // NEW: vendor role
+        $vendorRole = Role::firstOrCreate(['name' => 'vendor', 'guard_name' => 'web']);
 
-        $subAdmin = Role::firstOrCreate([
-            'name' => 'sub_admin',
-            'guard_name' => 'web',
-        ]);
+        // ============================================================
+        // ROLE → PERMISSION ASSIGNMENT
+        // ============================================================
 
-        $userRole = Role::firstOrCreate([
-            'name' => 'user',
-            'guard_name' => 'web',
-        ]);
-
-        // Super Admin & Admin get all permissions
+        // Super Admin & Admin — all permissions
         $allPermissions = Permission::all();
-
         $supAdmin->syncPermissions($allPermissions);
         $admin->syncPermissions($allPermissions);
 
-        // Sub Admin gets limited permissions
+        // Sub Admin — limited
         $subAdmin->syncPermissions([
             'view dashboard',
             'view users',
@@ -84,15 +115,32 @@ class RolePermissionSeeder extends Seeder
             'view posts',
             'create posts',
             'edit posts',
+            'view vendors',
+            'view categories',
+            'view brands',
+            'view products',
+            'view orders',
         ]);
 
-        // Normal User gets limited permissions
+        // Vendor — নিজের প্রোডাক্ট ও অর্ডার
+        $vendorRole->syncPermissions([
+            'view dashboard',
+            'view products',
+            'create products',
+            'edit products',
+            'delete products',
+            'view orders',
+        ]);
+
+        // Normal User (customer)
         $userRole->syncPermissions([
             'view dashboard',
             'view posts',
         ]);
 
-        // Create 4 Users and Assign Roles
+        // ============================================================
+        // USERS
+        // ============================================================
         $users = [
             [
                 'name' => 'Super Admin',
@@ -118,10 +166,15 @@ class RolePermissionSeeder extends Seeder
                 'password' => '123456',
                 'role' => $userRole,
             ],
+            [
+                'name' => 'Demo Vendor',
+                'email' => 'vendor@gmail.com',
+                'password' => '123456',
+                'role' => $vendorRole,
+            ],
         ];
 
         foreach ($users as $userData) {
-
             $user = User::updateOrCreate(
                 ['email' => $userData['email']],
                 [
@@ -130,11 +183,9 @@ class RolePermissionSeeder extends Seeder
                 ]
             );
 
-            // Assign Role
             $user->syncRoles([$userData['role']]);
         }
 
-        // Clear permission cache
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
     }
 }
