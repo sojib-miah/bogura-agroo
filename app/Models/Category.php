@@ -20,7 +20,10 @@ class Category extends Model
         'is_featured',
         'meta_title',
         'meta_description',
+        'commission_rate',
     ];
+
+    protected $hidden = ['commission_rate'];
 
     protected $casts = [
         'is_active' => 'boolean',

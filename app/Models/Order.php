@@ -8,20 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'vendor_id',
-        'order_number',
-        'subtotal',
-        'commission_amount',
-        'vendor_earning',
-        'status',
-    ];
+    protected $guarded = [];
 
     protected $casts = [
         'subtotal' => 'decimal:2',
         'commission_amount' => 'decimal:2',
         'vendor_earning' => 'decimal:2',
+        'shipping_fee' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
+        'seller_discount' => 'decimal:2',
+        'platform_discount' => 'decimal:2',
+        'total' => 'decimal:2',
+        'shipped_at' => 'datetime',
+        'completed_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -37,6 +36,11 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function checkout(): BelongsTo
+    {
+        return $this->belongsTo(Checkout::class);
     }
 
     public function scopeCompleted($query)

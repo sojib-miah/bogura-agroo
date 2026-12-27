@@ -1,32 +1,27 @@
 import { createApp, h } from "vue";
 import { createInertiaApp } from "@inertiajs/vue3";
-import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
-import { ZiggyVue } from "ziggy-js";
+import ShopLayout from "./Layouts/ShopLayout.vue";
 
 const pages = import.meta.glob("./Pages/**/*.vue");
+const panel = () => import("./Layouts/PanelLayout.vue");
+const site = document.body.dataset.site;
 
 createInertiaApp({
-    resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, pages),
+    title: (title) => (title ? `${title} · ${site}` : site),
 
-    title: (title) => (title ? `${title} - Bogura Agroo` : "Bogura Agroo"),
+    resolve: async (name) => {
+        const page = (await pages[`./Pages/${name}.vue`]()).default;
+
+        // Sellers and admins get the panel; it is a separate download that customers never pay for
+        if (page.layout === undefined) {
+            page.layout = /^(Seller|Admin)\//.test(name) ? (await panel()).default : ShopLayout;
+        }
+        return page;
+    },
 
     setup({ el, App, props, plugin }) {
-        createApp({
-            render: () => h(App, props),
-        })
-            .use(plugin)
-            .use(ZiggyVue, Ziggy)
-            .mount(el);
+        createApp({ render: () => h(App, props) }).use(plugin).mount(el);
     },
 
-    progress: {
-        color: "red",
-        showSpinner: false,
-    },
-
-    defaults: {
-        future: {
-            useDialogForErrorModal: true,
-        },
-    },
+    progress: { color: "#ffb81c", showSpinner: false },
 });

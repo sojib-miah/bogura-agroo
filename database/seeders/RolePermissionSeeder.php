@@ -2,190 +2,54 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use App\Models\User;
 use Spatie\Permission\PermissionRegistrar;
 
+/** Safe to run again: it never resets a password or removes a permission you gave a role. */
 class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        // ============================================================
-        // PERMISSIONS
-        // ============================================================
-        $permissions = [
-            // Dashboard
-            'view dashboard',
-
-            // Users
-            'view users',
-            'create users',
-            'edit users',
-            'delete users',
-
-            // Roles
-            'view roles',
-            'create roles',
-            'edit roles',
-            'delete roles',
-
-            // Permissions
-            'view permissions',
-            'create permissions',
-            'edit permissions',
-            'delete permissions',
-
-            // Posts (existing)
-            'view posts',
-            'create posts',
-            'edit posts',
-            'delete posts',
-
-            // ============ NEW: Marketplace ============
-            // Vendors
-            'view vendors',
-            'create vendors',
-            'edit vendors',
-            'delete vendors',
-            'approve vendors',
-            'manage commission',
-
-            // Categories
-            'view categories',
-            'create categories',
-            'edit categories',
-            'delete categories',
-
-            // Brands
-            'view brands',
-            'create brands',
-            'edit brands',
-            'delete brands',
-
-            // Products
-            'view products',
-            'create products',
-            'edit products',
-            'delete products',
-
-            // Orders
-            'view orders',
-            'edit orders',
-            'delete orders',
-        ];
-
-        foreach ($permissions as $permission) {
-            Permission::firstOrCreate([
-                'name' => $permission,
-                'guard_name' => 'web',
-            ]);
+        $names = ['access admin', 'approve vendors', 'manage commission', 'manage payments', 'manage withdrawals', 'manage coupons', 'manage content', 'manage settings', 'view reports'];
+        foreach (['users', 'roles', 'permissions', 'vendors', 'categories', 'brands', 'products', 'orders'] as $thing) {
+            foreach (['view', 'create', 'edit', 'delete'] as $action) {
+                $names[] = "$action $thing";
+            }
+        }
+        foreach ($names as $name) {
+            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        // ============================================================
-        // ROLES
-        // ============================================================
-        $supAdmin = Role::firstOrCreate(['name' => 'sup_admin', 'guard_name' => 'web']);
-        $admin = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        $subAdmin = Role::firstOrCreate(['name' => 'sub_admin', 'guard_name' => 'web']);
-        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        // Left over from the starter template and used nowhere
+        Permission::whereIn('name', ['view dashboard', 'view posts', 'create posts', 'edit posts', 'delete posts'])->get()->each->delete();
 
-        // NEW: vendor role
-        $vendorRole = Role::firstOrCreate(['name' => 'vendor', 'guard_name' => 'web']);
-
-        // ============================================================
-        // ROLE → PERMISSION ASSIGNMENT
-        // ============================================================
-
-        // Super Admin & Admin — all permissions
-        $allPermissions = Permission::all();
-        $supAdmin->syncPermissions($allPermissions);
-        $admin->syncPermissions($allPermissions);
-
-        // Sub Admin — limited
-        $subAdmin->syncPermissions([
-            'view dashboard',
-            'view users',
-            'create users',
-            'edit users',
-            'view posts',
-            'create posts',
-            'edit posts',
-            'view vendors',
-            'view categories',
-            'view brands',
-            'view products',
-            'view orders',
-        ]);
-
-        // Vendor — নিজের প্রোডাক্ট ও অর্ডার
-        $vendorRole->syncPermissions([
-            'view dashboard',
-            'view products',
-            'create products',
-            'edit products',
-            'delete products',
-            'view orders',
-        ]);
-
-        // Normal User (customer)
-        $userRole->syncPermissions([
-            'view dashboard',
-            'view posts',
-        ]);
-
-        // ============================================================
-        // USERS
-        // ============================================================
-        $users = [
-            [
-                'name' => 'Super Admin',
-                'email' => 'superadmin@gmail.com',
-                'password' => '123456',
-                'role' => $supAdmin,
-            ],
-            [
-                'name' => 'Admin',
-                'email' => 'admin@gmail.com',
-                'password' => '123456',
-                'role' => $admin,
-            ],
-            [
-                'name' => 'Sub Admin',
-                'email' => 'subadmin@gmail.com',
-                'password' => '123456',
-                'role' => $subAdmin,
-            ],
-            [
-                'name' => 'Normal User',
-                'email' => 'user@gmail.com',
-                'password' => '123456',
-                'role' => $userRole,
-            ],
-            [
-                'name' => 'Demo Vendor',
-                'email' => 'vendor@gmail.com',
-                'password' => '123456',
-                'role' => $vendorRole,
-            ],
-        ];
-
-        foreach ($users as $userData) {
-            $user = User::updateOrCreate(
-                ['email' => $userData['email']],
-                [
-                    'name' => $userData['name'],
-                    'password' => Hash::make($userData['password']),
-                ]
-            );
-
-            $user->syncRoles([$userData['role']]);
+        foreach (['sup_admin', 'admin', 'sub_admin', 'user', 'vendor'] as $role) {
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         }
 
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        Role::findByName('sup_admin')->givePermissionTo($names);
+        Role::findByName('admin')->givePermissionTo($names);
+        Role::findByName('sub_admin')->givePermissionTo(['access admin', 'view users', 'view vendors', 'view categories', 'view brands', 'view products', 'view orders']);
+
+        $accounts = [
+            ['Super Admin', 'superadmin@gmail.com', 'sup_admin'],
+            ['Admin', 'admin@gmail.com', 'admin'],
+            ['Sub Admin', 'subadmin@gmail.com', 'sub_admin'],
+            ['Normal User', 'user@gmail.com', 'user'],
+        ];
+
+        foreach ($accounts as [$name, $email, $role]) {
+            $user = User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => '123456']);
+            if ($user->wasRecentlyCreated) {
+                $user->assignRole($role);
+            }
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
