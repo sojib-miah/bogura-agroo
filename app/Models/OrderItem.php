@@ -7,15 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
-    protected $fillable = [
-        'order_id',
-        'product_id',
-        'quantity',
-        'price',
-        'commission_rate',
-        'commission_amount',
-        'vendor_amount',
-    ];
+    protected $guarded = [];
 
     protected $casts = [
         'quantity' => 'integer',
@@ -32,6 +24,11 @@ class OrderItem extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    public function review()
+    {
+        return $this->hasOne(Review::class);
     }
 }

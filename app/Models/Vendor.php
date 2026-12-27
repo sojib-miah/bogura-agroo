@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Vendor extends Model
 {
@@ -39,6 +40,10 @@ class Vendor extends Model
         'bin_number',
         // Platform
         'status',
+        'status_note',
+        'payout_method',
+        'payout_account',
+        'payout_name',
         'commission_rate',
         'rating',
         'total_reviews',
@@ -48,6 +53,8 @@ class Vendor extends Model
         'meta_title',
         'meta_description',
     ];
+
+    protected $hidden = ['nid_number', 'trade_license', 'tin_number', 'bin_number', 'payout_account', 'payout_name', 'payout_method', 'commission_rate', 'status_note'];
 
     protected $casts = [
         'commission_rate' => 'decimal:2',
@@ -73,6 +80,49 @@ class Vendor extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(VendorTransaction::class);
+    }
+
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(Withdrawal::class);
+    }
+
+    public function followers()
+    {
+        return $this->belongsToMany(User::class, 'shop_followers');
+    }
+
+    /** What the platform owes this shop. Negative = the shop owes the platform. */
+    public function balance(): float
+    {
+        return round((float) $this->transactions()->sum('amount'), 2);
+    }
+
+    /** Commission percent for a product: shop rate, then category, then parent category, then global. */
+    public function commissionRateFor(Product $product): float
+    {
+        return (float) ($this->commission_rate
+            ?? $product->category?->commission_rate
+            ?? $product->category?->parent?->commission_rate
+            ?? SiteSetting::get('commission_rate'));
+    }
+
+    public static function uniqueSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'shop';
+
+        return static::where('slug', $base)->exists() ? $base.'-'.Str::lower(Str::random(5)) : $base;
+    }
+
+    /** What a shop card shows. Load products_count first. */
+    public function toCard(): array
+    {
+        return [...$this->only(['id', 'shop_name', 'slug', 'logo', 'district', 'rating', 'total_reviews', 'is_verified']), 'products_count' => $this->products_count];
     }
 
     /* ============ Scopes ============ */

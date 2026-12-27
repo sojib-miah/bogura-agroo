@@ -1,231 +1,115 @@
-@import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&family=Stack+Sans+Headline:wght@200..700&display=swap");
-
 @import "tailwindcss";
-@import "@fortawesome/fontawesome-free/css/all.css";
+@import "@fontsource/hind-siliguri/400.css";
+@import "@fontsource/hind-siliguri/500.css";
+@import "@fontsource/hind-siliguri/600.css";
+@import "@fontsource-variable/baloo-da-2/wght.css";
 
-/* Tailwind v4: .dark class দিয়ে dark variant চালু করো */
 @custom-variant dark (&:where(.dark, .dark *));
+@source "../js/**/*.vue";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
-
-@theme {
-    --font-sans:
-        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
-        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-        "Noto Color Emoji";
-}
-@theme {
-    --font-robo: "Roboto", sans-serif;
-}
-
-button {
-    cursor: pointer;
-}
-
-/* =========================
-   BASE / FORM UTILITIES
-========================= */
-.form-label {
-    @apply mb-2 block text-gray-700 select-none dark:text-gray-200;
-}
-.z-999 {
-    z-index: 999;
-}
-.form-input,
-.form-textarea,
-.form-select {
-    @apply p-2 block w-full border text-gray-700 bg-white font-robo rounded text-left appearance-none relative leading-tight
-           dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600;
-}
-.form-input::placeholder,
-.form-textarea::placeholder,
-.form-select::placeholder {
-    @apply text-gray-500 opacity-100 dark:text-gray-400;
-}
-.form-input.error,
-.form-textarea.error,
-.form-select.error {
-    @apply border-red-500 focus:ring focus:ring-red-200;
-}
-.form-error {
-    @apply text-red-700 mt-1 text-sm dark:text-red-400;
-}
-
-.btn-indigo {
-    @apply px-2 py-1 text-sm border rounded hover:bg-indigo-700 focus:outline-none focus:ring focus:border-indigo-500;
-}
-.btn-spinner {
-    opacity: 0.8;
-    pointer-events: none;
-}
-.spinner {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border: 2px solid white;
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-}
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.badge-success {
-    @apply inline-block bg-blue-100 text-indigo-800 px-2 py-1 rounded text-xs mr-1 mb-1;
-}
-
+/* Rickshaw-paint colours on a cool, clean ground */
 :root {
-    --sidebar-bg: #312e81;
-    --sidebar-text: #ffffff;
-    --btn-bg: #312e81;
-    --btn-text: #ffffff;
-    --btn-hover: #282579;
+    --bg: #f2f6f5;
+    --card: #ffffff;
+    --soft: #e6eeeb;
+    --ink: #10231d;
+    --mute: #566a63;
+    --line: #d5e0dc;
+    --leaf: #0b5a43;
+    --leaf-ink: #ffffff;
+    --leaf-soft: #d9efe6;
+    --sun: #ffb81c;
+    --rani: #c8174f;
+    --rani-soft: #fde4ec;
+    color-scheme: light;
+}
+.dark {
+    --bg: #0b1412;
+    --card: #13201c;
+    --soft: #1c2c27;
+    --ink: #e9f2ee;
+    --mute: #9db1aa;
+    --line: #263a33;
+    --leaf: #3fc493;
+    --leaf-ink: #06231a;
+    --leaf-soft: #14382c;
+    --sun: #ffc445;
+    --rani: #ff7ba3;
+    --rani-soft: #43182a;
+    color-scheme: dark;
 }
 
-.btn-success {
-    width: 100%;
-    background-color: var(--btn-bg);
-    color: var(--btn-text);
-    padding: 0.5rem;
-    border-radius: 0.375rem;
-    transition: all 0.3s;
-}
-.btn-success:hover {
-    background-color: var(--btn-hover);
-}
-
-.btn {
-    background-color: var(--btn-bg);
-    color: var(--btn-text);
-    padding: 8px;
-    font-size: 14px;
-    transition: all 0.3s;
-}
-.btn:hover {
-    background-color: var(--btn-hover);
+@theme inline {
+    --font-sans: "Hind Siliguri", system-ui, sans-serif;
+    --font-sign: "Baloo Da 2 Variable", "Hind Siliguri", system-ui, sans-serif;
+    --color-bg: var(--bg);
+    --color-card: var(--card);
+    --color-soft: var(--soft);
+    --color-ink: var(--ink);
+    --color-mute: var(--mute);
+    --color-line: var(--line);
+    --color-leaf: var(--leaf);
+    --color-leaf-ink: var(--leaf-ink);
+    --color-leaf-soft: var(--leaf-soft);
+    --color-sun: var(--sun);
+    --color-rani: var(--rani);
+    --color-rani-soft: var(--rani-soft);
 }
 
-.btn-danger {
-    @apply bg-red-600 text-white py-2 rounded-md hover:bg-red-700 transition p-5;
+@layer base {
+    body { @apply bg-bg font-sans text-ink antialiased; font-size: 15px; }
+    h1, h2, h3 { @apply font-sign font-bold; text-wrap: balance; line-height: 1.15; }
+    button, summary, [type="checkbox"], [type="radio"], select { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+    [type="checkbox"], [type="radio"] { accent-color: var(--leaf); width: 1.05rem; height: 1.05rem; flex: none; }
+    @media (prefers-reduced-motion: reduce) {
+        *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
 }
 
-th,
-td {
-    @apply border border-gray-300;
-}
-
-/* =========================
-   BASE BODY
-========================= */
-body {
-    @apply bg-gray-100 text-black font-robo leading-none dark:bg-gray-900 dark:text-gray-100;
-}
-
-/* =========================
-   DARK MODE — CENTRALIZED
-   সব dark rule এখানে @layer components-এ
-   যাতে specificity ঠিক থাকে এবং dark: utilities-এর সাথে conflict না করে।
-========================= */
 @layer components {
-    /* ---- Layout / surfaces ---- */
-    .dark body {
-        @apply bg-gray-900 text-gray-100;
-    }
-    .dark aside {
-        @apply bg-gray-800 border-r border-gray-700;
+    .wrap { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6; }
+    .card, .table-box { @apply rounded-2xl border border-line bg-card; }
+    .btn, .btn-sun, .btn-line, .btn-bad { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-transparent px-5 py-2 font-semibold transition active:translate-y-px disabled:pointer-events-none disabled:opacity-50; }
+    .btn { @apply bg-leaf text-leaf-ink hover:brightness-110; }
+    .btn-sun { @apply bg-sun hover:brightness-105; color: #2b1c00; }
+    .btn-line, .btn-bad { @apply border-line bg-card hover:border-leaf; }
+    .btn-bad { @apply text-rani hover:border-rani; }
+    .btn-sm { @apply min-h-9 rounded-lg px-3 py-1 text-sm; }
+    .icon-btn { @apply relative grid size-11 shrink-0 place-items-center rounded-xl transition hover:bg-soft; }
+    .input { @apply min-h-11 w-full min-w-0 rounded-xl border border-line bg-card px-3.5 py-2 text-ink outline-none transition placeholder:text-mute/80 focus:border-leaf focus:ring-3 focus:ring-leaf/20; }
+    .link, .prose-text a { @apply font-semibold text-leaf underline-offset-4 hover:underline; }
+    .chip { @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-1 text-sm font-medium whitespace-nowrap transition hover:border-leaf; }
+    .chip-on { @apply border-leaf bg-leaf text-leaf-ink; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .table-box { @apply relative overflow-x-auto; }
+    .table-box table { @apply w-full text-left text-sm; }
+    .table-box th { @apply border-b border-line px-4 py-3 font-semibold whitespace-nowrap text-mute; }
+    .table-box td { @apply border-b border-line px-4 py-3 align-middle; }
+    .table-box tr:last-child td { @apply border-b-0; }
+
+    /* Price written on a paper tag */
+    .tag {
+        @apply inline-flex items-baseline gap-1 py-0.5 pr-2.5 pl-5 font-sign text-lg font-bold;
+        color: #2b1c00;
+        background: radial-gradient(circle at 10px 50%, #0000 3px, var(--sun) 3.5px);
+        clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
     }
 
-    /* ---- Cards / white surfaces ----
-       শুধু .dark .bg-white নয় — utility class হিসেবে ব্যবহার করা জায়গাগুলোতেও কাজ করে
-       (Tailwind v4-এ @apply দিয়ে নয়, সরাসরি declaration) */
-    .dark .bg-white {
-        background-color: #1f2937; /* gray-800 */
-    }
-    .dark .text-gray-700 {
-        color: #e5e7eb; /* gray-200 */
-    }
-    .dark .fill-gray-700 {
-        fill: #ffffff;
-    }
-    .dark .text-black {
-        color: #e5e7eb;
-    }
+    .prose-text { @apply leading-7; overflow-wrap: anywhere; }
+    .prose-text > * + * { margin-top: 0.9em; }
+    .prose-text :is(h1, h2, h3) { font-size: 1.25rem; margin-top: 1.4em; }
+    .prose-text ul { list-style: disc; padding-left: 1.4em; }
+    .prose-text ol { list-style: decimal; padding-left: 1.4em; }
+    .prose-text img { border-radius: 12px; max-width: 100%; }
+    .prose-text table { @apply block overflow-x-auto; }
+    .prose-text :is(td, th) { @apply border border-line px-3 py-1.5; }
+}
 
-    /* ---- Tables ---- */
-    .dark thead {
-        @apply bg-gray-800;
-    }
-    .dark th,
-    .dark td {
-        @apply border-gray-600;
-    }
-    .dark tr:hover {
-        @apply bg-gray-900;
-    }
+@utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 
-    /* ---- Vue Select ---- */
-    .dark .v-select {
-        @apply rounded border border-gray-600;
-    }
-    .dark .v-select .vs__dropdown-menu {
-        @apply bg-gray-700;
-    }
-    .dark .vs__selected {
-        @apply text-gray-400;
-    }
-    .dark .vs__search {
-        border: 0;
-    }
-
-    /* ---- Form elements ---- */
-    .dark input,
-    .dark textarea,
-    .dark select {
-        @apply bg-gray-800 border-gray-600 text-gray-100;
-    }
-    .dark option {
-        @apply bg-gray-700;
-    }
-
-    /* ---- Badges ---- */
-    .dark .bg-green-100 {
-        background-color: #22c55e;
-    }
-    .dark .bg-red-100 {
-        background-color: #ef4444;
-    }
-    .dark .bg-yellow-100 {
-        background-color: #eab308;
-    }
-
-    /* ---- Borders ---- */
-    .dark .border-b,
-    .dark .border-t {
-        @apply border-gray-700;
-    }
-
-    /* ---- Text elements ---- */
-    .dark h1,
-    .dark h2,
-    .dark h3,
-    .dark h4,
-    .dark h5,
-    .dark h6,
-    .dark p,
-    .dark td,
-    .dark label,
-    .dark th,
-    .dark tr,
-    .dark ul,
-    .dark li,
-    .dark ol,
-    .dark div {
-        color: #e5e7eb;
-    }
+@media print {
+    .no-print { display: none !important; }
+    body { background: #fff; color: #000; }
 }

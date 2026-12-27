@@ -2,34 +2,26 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Inertia::share([
-        //     'auth' => function () {
-        //         $user = auth()->user();
+        // The super admin can do everything, including permissions added later
+        Gate::before(fn ($user) => $user->hasRole('sup_admin') ? true : null);
 
-        //         return [
-        //             'user' => $user,
-        //             'roles' => $user ? $user->getRoleNames() : [],
-        //             'permissions' => $user ? $user->getAllPermissions()->pluck('name') : [],
-        //         ];
-        //     },
-        // ]);
+        RateLimiter::for('forms', fn (Request $r) => Limit::perMinute(10)->by($r->user()?->id ?: $r->ip()));
+
+        RateLimiter::for('chat', fn (Request $r) => Limit::perMinute(30)->by($r->user()?->id ?: $r->ip()));
+
+        Category::saved(fn () => Cache::forget('menu.categories'));
+        Category::deleted(fn () => Cache::forget('menu.categories'));
     }
 }
