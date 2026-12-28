@@ -26,10 +26,10 @@ onUnmounted(() => watcher?.disconnect());
     <div class="relative min-w-0 flex-1">
         <div ref="row" class="no-bar flex gap-6 overflow-x-auto scroll-px-12" @scroll.passive="measure"><slot /></div>
         <div v-if="left" class="pointer-events-none absolute inset-y-0 left-0 flex items-center bg-linear-to-r from-card from-60% to-transparent pr-7">
-            <button type="button" class="pointer-events-auto grid size-8 place-items-center rounded-full border border-line bg-card transition hover:border-leaf hover:text-leaf" aria-label="Show earlier menu items" @click="move(-1)"><ChevronLeft :size="18" /></button>
+            <button type="button" class="pointer-events-auto grid size-8 place-items-center rounded-full border border-line bg-card transition hover:border-leaf hover:text-leaf" :aria-label="t('Show earlier menu items')" @click="move(-1)"><ChevronLeft :size="18" /></button>
         </div>
         <div v-if="right" class="pointer-events-none absolute inset-y-0 right-0 flex items-center bg-linear-to-l from-card from-60% to-transparent pl-7">
-            <button type="button" class="pointer-events-auto grid size-8 place-items-center rounded-full border border-line bg-card transition hover:border-leaf hover:text-leaf" aria-label="Show more menu items" @click="move(1)"><ChevronRight :size="18" /></button>
+            <button type="button" class="pointer-events-auto grid size-8 place-items-center rounded-full border border-line bg-card transition hover:border-leaf hover:text-leaf" :aria-label="t('Show more menu items')" @click="move(1)"><ChevronRight :size="18" /></button>
         </div>
     </div>
 </template>

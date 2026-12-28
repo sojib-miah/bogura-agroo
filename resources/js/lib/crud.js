@@ -1,9 +1,10 @@
 import { ref } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import { complain } from "./toast";
+import { t } from "./i18n";
 
 /** State for a list page with one add/edit dialog. `blank` holds the empty form; files start as null. */
-export function useCrud(base, blank) {
+export function useCrud(base, blank, saved = () => {}) {
     const open = ref(false);
     const row = ref(null);
     const form = useForm({ ...blank });
@@ -17,8 +18,8 @@ export function useCrud(base, blank) {
         }
         open.value = true;
     };
-    const save = () => form.post(row.value ? `${base}/${row.value.id}` : base, { preserveScroll: true, onSuccess: () => (open.value = false) });
-    const remove = (item, name) => confirm(`Delete “${name}”?`) && router.delete(`${base}/${item.id}`, { preserveScroll: true, onError: complain });
+    const save = () => form.post(row.value ? `${base}/${row.value.id}` : base, { preserveScroll: true, onSuccess: () => { open.value = false; saved(form); } });
+    const remove = (item, name) => confirm(t("Delete “:name”?", { name })) && router.delete(`${base}/${item.id}`, { preserveScroll: true, onError: complain });
 
     return { open, row, form, edit, save, remove };
 }

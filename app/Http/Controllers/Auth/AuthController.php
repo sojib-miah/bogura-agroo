@@ -3,16 +3,17 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Services\Text;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -32,12 +33,12 @@ class AuthController extends Controller
         $throttle = 'login:'.$value.'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($throttle, 5)) {
-            throw ValidationException::withMessages(['login' => 'Too many tries. Wait '.RateLimiter::availableIn($throttle).' seconds and try again.']);
+            throw ValidationException::withMessages(['login' => __('Too many tries. Wait :n seconds and try again.', ['n' => Text::num(RateLimiter::availableIn($throttle))])]);
         }
 
         if (! $value || ! Auth::attempt([$column => $value, 'password' => $request->password], $request->boolean('remember'))) {
             RateLimiter::hit($throttle);
-            throw ValidationException::withMessages(['login' => 'That email or phone number and password do not match.']);
+            throw ValidationException::withMessages(['login' => __('That email or phone number and password do not match.')]);
         }
 
         RateLimiter::clear($throttle);
@@ -45,7 +46,7 @@ class AuthController extends Controller
 
         if (! $user->is_active) {
             Auth::logout();
-            throw ValidationException::withMessages(['login' => 'This account is blocked. Contact support for help.']);
+            throw ValidationException::withMessages(['login' => __('This account is blocked. Contact support for help.')]);
         }
 
         $request->session()->regenerate();
@@ -61,7 +62,7 @@ class AuthController extends Controller
     {
         return Inertia::render('Auth/Register', [
             'seller' => $request->boolean('seller'),
-            'districts' => config('marketplace.districts'),
+            'districts' => Area::districts(),
         ]);
     }
 
@@ -73,14 +74,14 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'login' => ['required', 'string', 'max:255', function ($attribute, $input, $fail) use ($column, $value) {
                 if (! $value || ($column === 'email' && ! filter_var($value, FILTER_VALIDATE_EMAIL))) {
-                    $fail('Enter a valid email address or an 11-digit mobile number, like 01712345678.');
+                    $fail(__('Enter a valid email address or an 11-digit mobile number, like 01712345678.'));
                 } elseif (User::where($column, $value)->exists()) {
-                    $fail('There is already an account with this '.($column === 'email' ? 'email.' : 'phone number.'));
+                    $fail($column === 'email' ? __('There is already an account with this email.') : __('There is already an account with this phone number.'));
                 }
             }],
             'password' => 'required|string|min:6|confirmed',
             'as_vendor' => 'boolean',
-            ...($request->boolean('as_vendor') ? static::shopRules() : []),
+            ...($request->boolean('as_vendor') ? static::shopRules($request) : []),
         ]);
 
         $user = DB::transaction(function () use ($request, $column, $value) {
@@ -97,16 +98,12 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return ($request->boolean('as_vendor') ? redirect('/seller') : redirect()->intended('/'))->with('status', 'Your account is ready.');
+        return ($request->boolean('as_vendor') ? redirect('/seller') : redirect()->intended('/'))->with('status', __('Your account is ready.'));
     }
 
-    public static function shopRules(): array
+    public static function shopRules(Request $request): array
     {
-        return [
-            'shop_name' => 'required|string|max:255|unique:vendors,shop_name',
-            'division' => ['required', Rule::in(array_keys(config('marketplace.districts')))],
-            'district' => ['required', Rule::in(array_merge(...array_values(config('marketplace.districts'))))],
-        ];
+        return ['shop_name' => 'required|string|max:255|unique:vendors,shop_name', ...Area::rules($request)];
     }
 
     public static function openShop(User $user, Request $request): Vendor
@@ -115,8 +112,7 @@ class AuthController extends Controller
             'user_id' => $user->id,
             'shop_name' => $request->shop_name,
             'slug' => Vendor::uniqueSlug($request->shop_name),
-            'division' => $request->division,
-            'district' => $request->district,
+            ...Area::columns($request->all()),
             'phone' => $user->phone,
             'email' => $user->email,
             'status' => SiteSetting::get('vendor_auto_approve') ? 'approved' : 'pending',
@@ -143,7 +139,7 @@ class AuthController extends Controller
         Password::sendResetLink($request->only('email'));
 
         // The same answer either way, so nobody can find out who has an account
-        return back()->with('status', 'If this email has an account, a reset link is on its way.');
+        return back()->with('status', __('If this email has an account, a reset link is on its way.'));
     }
 
     public function showReset(Request $request, string $token)
@@ -161,7 +157,7 @@ class AuthController extends Controller
         ])->save());
 
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'Password changed. Log in with the new one.')
+            ? redirect()->route('login')->with('status', __('Password changed. Log in with the new one.'))
             : back()->withErrors(['email' => __($status)]);
     }
 }

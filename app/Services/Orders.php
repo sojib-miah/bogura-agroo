@@ -33,14 +33,14 @@ class Orders
             $lines = Cart::lines(lock: true);
 
             if ($lines->isEmpty()) {
-                throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
+                throw ValidationException::withMessages(['cart' => __('Your cart is empty.')]);
             }
 
             foreach ($lines as $line) {
                 if ($line->available !== null && $line->quantity > $line->available) {
                     throw ValidationException::withMessages(['cart' => $line->available > 0
-                        ? "Only {$line->available} left of {$line->product->name}. Update your cart to continue."
-                        : "{$line->product->name} just sold out. Remove it to continue."]);
+                        ? __('Only :n left of :product. Update your cart to continue.', ['n' => Text::num($line->available), 'product' => $line->product->name])
+                        : __(':product just sold out. Remove it to continue.', ['product' => $line->product->name])]);
                 }
             }
 
@@ -52,12 +52,12 @@ class Orders
 
             if ($quote['coupon_error']) {
                 session()->forget('coupon');
-                throw ValidationException::withMessages(['cart' => $quote['coupon_error'].' It was removed; check the new total.']);
+                throw ValidationException::withMessages(['cart' => $quote['coupon_error'].' '.__('It was removed; check the new total.')]);
             }
 
             // The customer agreed to a total. If a price moved since, show the new one instead of charging it.
             if (abs($quote['total'] - (float) $data['expected_total']) >= 0.01) {
-                throw ValidationException::withMessages(['cart' => 'Prices changed while you were checking out. Check the new total and place the order again.']);
+                throw ValidationException::withMessages(['cart' => __('Prices changed while you were checking out. Check the new total and place the order again.')]);
             }
 
             $prepaid = $data['payment_method'] !== 'cod';
@@ -117,7 +117,8 @@ class Orders
         Cart::clear();
 
         foreach ($checkout->orders()->with('vendor.user')->get() as $order) {
-            $order->vendor->user->notify(new Notice("New order {$order->order_number}", '৳'.number_format((float) $order->total).' from '.$checkout->district, "/seller/orders/{$order->id}"));
+            $order->vendor->user->notify(new Notice('New order :order', ':amount from :place', "/seller/orders/{$order->id}",
+                ['order' => $order->order_number, 'amount' => '৳'.number_format((float) $order->total), 'place' => $checkout->district]));
         }
 
         return $checkout;
@@ -131,11 +132,11 @@ class Orders
             $checkout = $locked->checkout()->lockForUpdate()->first();
 
             if (! in_array($status, static::NEXT[$locked->status] ?? [], true)) {
-                throw ValidationException::withMessages(['status' => "An order that is {$locked->status} cannot be changed to {$status}."]);
+                throw ValidationException::withMessages(['status' => __('This order was already updated. Reload the page and look at its status.')]);
             }
 
             if ($checkout?->payment_status === 'pending' && $status !== 'cancelled') {
-                throw ValidationException::withMessages(['status' => 'The payment has not been verified yet.']);
+                throw ValidationException::withMessages(['status' => __('The payment has not been verified yet.')]);
             }
 
             $locked->fill([...$extra, 'status' => $status]);
@@ -174,7 +175,7 @@ class Orders
 
         $order->refresh();
         $words = ['processing' => 'is being packed', 'shipped' => 'is on the way', 'completed' => 'was delivered', 'cancelled' => 'was cancelled', 'returned' => 'was returned'];
-        $order->user->notify(new Notice("Order {$order->order_number} {$words[$status]}", $extra['cancel_reason'] ?? $order->vendor->shop_name, "/account/orders/{$order->id}"));
+        $order->user->notify(new Notice("Order :order {$words[$status]}", $extra['cancel_reason'] ?? $order->vendor->shop_name, "/account/orders/{$order->id}", ['order' => $order->order_number]));
     }
 
     /** Book the sale in the seller's wallet. */
@@ -220,7 +221,7 @@ class Orders
             $locked = Checkout::lockForUpdate()->findOrFail($checkout->id);
 
             if ($locked->payment_status !== 'pending') {
-                throw ValidationException::withMessages(['status' => 'This payment was already checked.']);
+                throw ValidationException::withMessages(['status' => __('This payment was already checked.')]);
             }
 
             $locked->update(['payment_status' => $ok ? 'paid' : 'failed']);
@@ -236,7 +237,7 @@ class Orders
                 static::move($order, 'cancelled', ['cancel_reason' => 'The payment could not be verified']);
             }
         } else {
-            $checkout->user->notify(new Notice('Payment received', '৳'.number_format($checkout->total).' for '.$checkout->number, '/account/orders'));
+            $checkout->user->notify(new Notice('Payment received', ':amount for :order', '/account/orders', ['amount' => '৳'.number_format($checkout->total), 'order' => $checkout->number]));
         }
     }
 }

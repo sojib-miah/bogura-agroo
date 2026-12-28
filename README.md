@@ -25,19 +25,27 @@ php artisan serve
 npm run dev
 ```
 
-Upgrading an older copy of this project: back up the database, then run `php artisan migrate` and `php artisan db:seed --class=RolePermissionSeeder`. Existing users keep their passwords.
+Upgrading an older copy of this project: back up the database, then run `php artisan migrate`, `php artisan db:seed --class=RolePermissionSeeder` and `php artisan db:seed --class=AreaSeeder`. Existing users keep their passwords.
 
 ## How to use it
 
-Step-by-step guides in Bangla. The site shows them too:
+Step-by-step guides in English and Bangla. The site shows the one that matches the chosen language:
 
 | Guide | On the site |
 | --- | --- |
-| [Customers](docs/customer.md) | `/help` |
-| [Sellers](docs/seller.md) | `/help/seller` |
-| [Admins](docs/admin.md) | `/admin/help` |
+| Customers: [English](docs/en/customer.md), [Bangla](docs/bn/customer.md) | `/help` |
+| Sellers: [English](docs/en/seller.md), [Bangla](docs/bn/seller.md) | `/help/seller` |
+| Admins: [English](docs/en/admin.md), [Bangla](docs/bn/admin.md) | `/admin/help` |
 
-Edit the files in `docs/` and the pages change with them. Each `## ` heading becomes an entry in the contents list.
+Edit the files in `docs/` and the pages change with them. Each `## ` heading becomes an entry in the contents list. In the Bangla files, button names stay in English and bold; the page shows their Bangla names.
+
+## Languages
+
+The switch in the header saves the choice in a `lang` cookie. English sentences are the keys, and `lang/bn.json` holds the Bangla for both PHP (`__('Text')`) and Vue (`t("Text")`). A test fails when a text has no Bangla. Whatever people type (products, shops, categories, banners) is shown as it was typed.
+
+## Areas of Bangladesh
+
+`AreaSeeder` fills the `areas` table from `database/data/areas.json`: 8 divisions, 64 districts, 503 upazilas, 4,550 unions, 13 city corporations and 332 pouroshovas, each with its number of wards. It only fills an empty table; after that the list is kept under Admin > Areas, and running it again changes nothing. The upazila and union names come from [nuhil/bangladesh-geocode](https://github.com/nuhil/bangladesh-geocode) (MIT), corrected and extended with the lists on Wikipedia.
 
 ## Demo logins
 
@@ -68,7 +76,7 @@ Settings also decides who collects cash on delivery. If the platform does, each 
 - Set `APP_ENV=production`, `APP_DEBUG=false` and the real `APP_URL`. Demo shops are not seeded in production.
 - Change the password of every seeded account, or delete the ones you do not need.
 - Set `MAIL_*`. Until then password reset emails only go to `storage/logs`.
-- In Admin > Settings, fill in the bKash, Nagad and Rocket numbers, delivery fees, contact details and the terms, privacy and returns pages.
+- In Admin > Settings, fill in the bKash, Nagad and Rocket numbers, delivery fees, and contact details. Read the ready texts of the about, returns, terms and privacy pages (`resources/pages`) and replace what does not fit your business.
 - Run `npm run build` and `php artisan optimize`.
 
 bKash, Nagad and Rocket payments are checked by hand: the customer sends the money and enters the transaction ID, and an admin confirms it under Payments.

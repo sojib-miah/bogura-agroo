@@ -10,10 +10,10 @@ const list = computed(() => props.districts[division.value] ?? []);
 </script>
 
 <template>
-    <Field v-model="division" label="Division" type="select" required :options="Object.keys(districts)" :error="errors.division" @change="district = ''">
-        <option value="" disabled>Choose</option>
+    <Field v-model="division" :label="t('Division')" type="select" required :options="Object.keys(districts).map((d) => [d, t(d)])" :error="errors.division" @change="district = ''">
+        <option value="" disabled>{{ t("Choose") }}</option>
     </Field>
-    <Field v-model="district" label="District" type="select" required :options="list" :disabled="!division" :error="errors.district">
-        <option value="" disabled>{{ division ? "Choose" : "Choose a division first" }}</option>
+    <Field v-model="district" :label="t('District')" type="select" required :options="list.map((d) => [d, t(d)])" :disabled="!division" :error="errors.district">
+        <option value="" disabled>{{ division ? t('Choose') : t('Choose a division first') }}</option>
     </Field>
 </template>

@@ -23,6 +23,6 @@ onUnmounted(() => clearInterval(timer));
 
 <template>
     <span class="num inline-flex gap-1 font-sign font-bold" role="timer">
-        <span v-for="[n, unit] in parts" :key="unit" class="min-w-10 rounded-lg bg-[#c8174f] px-1.5 py-0.5 text-center text-white">{{ n }}<small class="ml-px font-medium">{{ unit }}</small></span>
+        <span v-for="[n, unit] in parts" :key="unit" class="min-w-10 rounded-lg bg-[#c8174f] px-1.5 py-0.5 text-center text-white">{{ num(n) }}<small class="ml-px font-medium">{{ t(unit) }}</small></span>
     </span>
 </template>

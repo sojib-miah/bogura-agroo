@@ -21,8 +21,8 @@ trait SavesCoupons
             'usage_limit' => 'nullable|integer|min:1',
             'once_per_user' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean',
             'ends_at' => 'nullable|date',
-        ], ['code.regex' => 'Use only letters, numbers, dashes and underscores.']))->save();
+        ], ['code.regex' => __('Use only letters, numbers, dashes and underscores.')]))->save();
 
-        return back()->with('status', "Coupon {$coupon->code} saved.");
+        return back()->with('status', __('Coupon :code saved.', ['code' => $coupon->code]));
     }
 }

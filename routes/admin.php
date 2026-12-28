@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AreaController;
 use App\Http\Controllers\Admin\MarketController;
 use App\Http\Controllers\Admin\SystemController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,13 @@ Route::middleware(['auth', 'can:access admin'])->prefix('admin')->group(function
             Route::post('/coupons/{coupon}', 'updateCoupon');
             Route::delete('/coupons/{coupon}', 'deleteCoupon');
         });
+    });
+
+    Route::controller(AreaController::class)->middleware('can:manage areas')->group(function () {
+        Route::get('/areas', 'index');
+        Route::post('/areas', 'save');
+        Route::post('/areas/{area}', 'save');
+        Route::delete('/areas/{area}', 'delete');
     });
 
     Route::controller(SystemController::class)->group(function () {

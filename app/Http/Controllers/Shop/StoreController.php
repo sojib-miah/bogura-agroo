@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
@@ -248,16 +249,22 @@ class StoreController extends Controller
         return Inertia::render('Shop/Compare', ['products' => $products->map(fn ($p) => [
             ...$p->toCard(),
             'facts' => [
-                'Brand' => $p->brand?->name,
-                'Category' => $p->category?->name,
-                'Model' => $p->model_number,
-                'Warranty' => $p->warranty_duration,
-                'Returns' => $p->is_returnable ? 'Within '.($p->return_days ?: 7).' days' : 'Not accepted',
-                'Delivery' => $p->free_shipping ? 'Free' : null,
-                'Ships from' => $p->vendor?->district,
+                __('Brand') => $p->brand?->name,
+                __('Category') => $p->category?->name,
+                __('Model') => $p->model_number,
+                __('Warranty') => $p->warranty_duration,
+                __('Returns') => $p->is_returnable ? __('Within :n days', ['n' => Text::num($p->return_days ?: 7)]) : __('Not accepted'),
+                __('Delivery') => $p->free_shipping ? __('Free') : null,
+                __('Ships from') => $p->vendor?->district ? __($p->vendor->district) : null,
                 ...collect($p->specs)->mapWithKeys(fn ($s) => [trim($s['name']) => $s['value']])->all(),
             ],
         ])]);
+    }
+
+    /** The page reloads fully after this, because the whole interface changes. */
+    public function language(string $lang)
+    {
+        return back(fallback: '/')->withCookie(cookie()->forever('lang', $lang));
     }
 
     public function help(string $guide = 'customer')
@@ -272,7 +279,7 @@ class StoreController extends Controller
         $icon = $site['favicon'] ? asset('storage/'.$site['favicon']) : asset('favicon.svg');
 
         return response()->json([
-            'name' => $site['name'], 'short_name' => $site['name'], 'description' => $site['tagline'], 'start_url' => '/', 'display' => 'standalone',
+            'name' => $site['name'], 'short_name' => $site['name'], 'description' => __($site['tagline']), 'start_url' => '/', 'display' => 'standalone',
             'background_color' => '#f2f6f5', 'theme_color' => '#0b5a43', 'icons' => [['src' => $icon, 'sizes' => 'any']],
         ], options: JSON_UNESCAPED_SLASHES)->header('Content-Type', 'application/manifest+json');
     }
@@ -280,8 +287,14 @@ class StoreController extends Controller
     public function page(string $page)
     {
         return Inertia::render('Shop/Page', [
-            'title' => ['about' => 'About us', 'terms' => 'Terms of service', 'privacy' => 'Privacy policy', 'returns' => 'Returns and refunds'][$page],
-            'html' => Text::html(SiteSetting::get("page_$page")),
+            'title' => __(['about' => 'About us', 'terms' => 'Terms of service', 'privacy' => 'Privacy policy', 'returns' => 'Returns and refunds'][$page]),
+            'name' => $page,
+            'text' => Guide::page($page),
+            'stats' => $page !== 'about' ? null : [
+                'shops' => Vendor::approved()->count(),
+                'products' => Product::visible()->count(),
+                'districts' => Vendor::approved()->whereNotNull('district')->distinct()->count('district'),
+            ],
         ]);
     }
 
@@ -297,7 +310,7 @@ class StoreController extends Controller
             'subject' => 'nullable|string|max:150', 'message' => 'required|string|max:3000',
         ]));
 
-        return back()->with('status', 'Message sent. We will get back to you soon.');
+        return back()->with('status', __('Message sent. We will get back to you soon.'));
     }
 
     /** Look up a parcel without logging in: the order number and the phone number must both match. */
@@ -318,6 +331,14 @@ class StoreController extends Controller
         ]);
     }
 
+    /** The upazilas, unions, city corporations and pouroshovas of one district, for the address form. */
+    public function areas(Request $request)
+    {
+        $district = $request->query('district');
+
+        return response()->json(Area::inside(is_string($district) ? $district : ''));
+    }
+
     public function sell(Request $request)
     {
         if ($request->user()?->vendor) {
@@ -326,7 +347,7 @@ class StoreController extends Controller
 
         return Inertia::render('Shop/Sell', [
             'rate' => (float) SiteSetting::get('commission_rate'),
-            'districts' => config('marketplace.districts'),
+            'districts' => Area::districts(),
         ]);
     }
 
@@ -334,16 +355,16 @@ class StoreController extends Controller
     public function openShop(Request $request)
     {
         abort_if($request->user()->vendor, 409);
-        $request->validate(AuthController::shopRules());
+        $request->validate(AuthController::shopRules($request));
         AuthController::openShop($request->user(), $request);
         $request->user()->assignRole('vendor');
 
-        return redirect('/seller')->with('status', 'Your shop is open. Finish its details and add your first product.');
+        return redirect('/seller')->with('status', __('Your shop is open. Finish its details and add your first product.'));
     }
 
     public function sitemap()
     {
-        $urls = collect([url('/'), url('/products'), url('/shops'), url('/help')])
+        $urls = collect([url('/'), url('/products'), url('/shops'), url('/help'), url('/contact'), ...array_map(fn ($p) => url("/page/$p"), ['about', 'returns', 'terms', 'privacy'])])
             ->concat(Category::active()->pluck('slug')->map(fn ($s) => url('/products?category='.$s)))
             ->concat(Vendor::approved()->pluck('slug')->map(fn ($s) => url('/shop/'.$s)))
             ->concat(Product::visible()->latest('id')->limit(20000)->pluck('slug')->map(fn ($s) => url('/product/'.$s)));

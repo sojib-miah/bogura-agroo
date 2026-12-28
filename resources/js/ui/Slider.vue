@@ -44,10 +44,10 @@ onUnmounted(() => { clearInterval(timer); watcher?.disconnect(); });
         <div ref="track" class="no-bar flex snap-x snap-mandatory overflow-x-auto" :class="$attrs.track" @scroll.passive="measure" @touchstart.passive="used = true"><slot /></div>
         <template v-if="more">
             <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-between max-sm:hidden" :class="arrows">
-                <button v-for="[by, text, glyph] in [[-1, 'Previous', ChevronLeft], [1, 'Next', ChevronRight]]" :key="by" type="button" class="pointer-events-auto grid size-10 place-items-center rounded-full border border-line bg-card text-ink shadow-md transition hover:border-leaf hover:text-leaf" :aria-label="text" @click="press(by)"><component :is="glyph" :size="20" /></button>
+                <button v-for="[by, text, glyph] in [[-1, t('Previous'), ChevronLeft], [1, t('Next'), ChevronRight]]" :key="by" type="button" class="pointer-events-auto grid size-10 place-items-center rounded-full border border-line bg-card text-ink shadow-md transition hover:border-leaf hover:text-leaf" :aria-label="text" @click="press(by)"><component :is="glyph" :size="20" /></button>
             </div>
             <div v-if="dots" class="absolute top-4 right-5 z-10 flex gap-1.5">
-                <button v-for="n in count" :key="n" type="button" class="h-2.5 rounded-full transition-all" :class="at === n - 1 ? 'w-7 bg-sun' : 'w-2.5 bg-white/55'" :aria-label="`Banner ${n}`" :aria-current="at === n - 1" @click="used = true; to((n - 1) * track.clientWidth)" />
+                <button v-for="n in count" :key="n" type="button" class="h-2.5 rounded-full transition-all" :class="at === n - 1 ? 'w-7 bg-sun' : 'w-2.5 bg-white/55'" :aria-label="t('Banner :n', { n })" :aria-current="at === n - 1" @click="used = true; to((n - 1) * track.clientWidth)" />
             </div>
         </template>
     </section>

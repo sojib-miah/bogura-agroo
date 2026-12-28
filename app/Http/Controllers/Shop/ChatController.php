@@ -87,8 +87,8 @@ class ChatController extends Controller
         if (! $quiet) {
             $text = mb_strimwidth(trim($data['body']), 0, 100, '…');
             $fromShop
-                ? $customer->notify(new Notice("Message from {$vendor->shop_name}", $text, "/account/messages/{$vendor->slug}"))
-                : $vendor->user->notify(new Notice("Message from {$customer->name}", $text, "/seller/messages/{$customer->id}"));
+                ? $customer->notify(new Notice('Message from :name', $text, "/account/messages/{$vendor->slug}", ['name' => $vendor->shop_name]))
+                : $vendor->user->notify(new Notice('Message from :name', $text, "/seller/messages/{$customer->id}", ['name' => $customer->name]));
         }
     }
 

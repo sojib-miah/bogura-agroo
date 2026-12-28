@@ -16,7 +16,7 @@ class EnsureActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with('error', 'This account is blocked. Contact support for help.');
+            return redirect()->route('login')->with('error', __('This account is blocked. Contact support for help.'));
         }
 
         return $next($request);

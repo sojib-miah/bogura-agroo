@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Text;
 use Illuminate\Database\Eloquent\Model;
 
 class Coupon extends Model
@@ -36,12 +37,12 @@ class Coupon extends Model
     public function problem(?User $user, float $amount): ?string
     {
         return match (true) {
-            ! $this->is_active, $this->ends_at?->isPast() => 'This coupon has expired.',
-            $this->usage_limit && $this->used_count >= $this->usage_limit => 'This coupon has been fully used.',
-            $amount <= 0 => 'This coupon does not apply to anything in your cart.',
-            $amount < $this->min_order => 'Spend at least ৳'.number_format($this->min_order).' to use this coupon.',
+            ! $this->is_active, $this->ends_at?->isPast() => __('This coupon has expired.'),
+            $this->usage_limit && $this->used_count >= $this->usage_limit => __('This coupon has been fully used.'),
+            $amount <= 0 => __('This coupon does not apply to anything in your cart.'),
+            $amount < $this->min_order => __('Spend at least :amount to use this coupon.', ['amount' => '৳'.Text::num(number_format($this->min_order))]),
             $this->once_per_user && $user && Checkout::where('user_id', $user->id)->where('coupon_id', $this->id)
-                ->whereHas('orders', fn ($q) => $q->where('status', '!=', 'cancelled'))->exists() => 'You have already used this coupon.',
+                ->whereHas('orders', fn ($q) => $q->where('status', '!=', 'cancelled'))->exists() => __('You have already used this coupon.'),
             default => null,
         };
     }

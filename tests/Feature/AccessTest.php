@@ -147,7 +147,7 @@ class AccessTest extends TestCase
         $user->wishlist()->attach($product->id);
 
         $fill = ['{product}' => $product->id, '{order}' => $order->id, '{slug}' => $product->slug, '{page}' => 'about', '{token}' => 'x', '{shop?}' => '', '{user?}' => '', '{guide?}' => ''];
-        $skip = ['up', 'storage/{path}', 'sitemap.xml', 'manifest.webmanifest', 'suggest'];
+        $skip = ['up', 'storage/{path}', 'sitemap.xml', 'manifest.webmanifest', 'suggest', 'areas', 'lang/{lang}'];
         $people = ['admin' => $this->admin(), 'seller' => $shop->user];
 
         foreach (Route::getRoutes()->getRoutesByMethod()['GET'] as $route) {

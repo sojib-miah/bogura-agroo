@@ -5,6 +5,7 @@ use App\Http\Controllers\Shop\AccountController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\ChatController;
 use App\Http\Controllers\Shop\StoreController;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
 // Storefront
@@ -21,6 +22,8 @@ Route::controller(StoreController::class)->group(function () {
     Route::get('/track', 'track')->middleware('throttle:30,1');
     Route::get('/sell', 'sell');
     Route::post('/sell', 'openShop')->middleware(['auth', 'throttle:forms']);
+    Route::get('/areas', 'areas')->middleware('throttle:60,1');
+    Route::get('/lang/{lang}', 'language')->whereIn('lang', SetLocale::LANGUAGES);
     Route::get('/compare', 'compare');
     Route::get('/help/{guide?}', 'help')->whereIn('guide', ['customer', 'seller']);
     Route::get('/sitemap.xml', 'sitemap');
