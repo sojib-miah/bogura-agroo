@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\Product;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\Cart;
 use App\Services\Orders;
+use App\Services\Text;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -48,11 +50,11 @@ class CartController extends Controller
         $variant = $product->variants->firstWhere('id', $data['variant_id'] ?? 0);
 
         if ($product->variants->isNotEmpty() && ! $variant) {
-            throw ValidationException::withMessages(['variant_id' => 'Choose an option first.']);
+            throw ValidationException::withMessages(['variant_id' => __('Choose an option first.')]);
         }
 
         if ($request->user()?->vendor?->id === $product->vendor_id) {
-            throw ValidationException::withMessages(['quantity' => 'This is your own product.']);
+            throw ValidationException::withMessages(['quantity' => __('This is your own product.')]);
         }
 
         $key = Cart::key($product->id, $variant?->id);
@@ -60,12 +62,12 @@ class CartController extends Controller
         $available = Cart::available($product, $variant);
 
         if ($available !== null && $quantity > $available) {
-            throw ValidationException::withMessages(['quantity' => $available ? "Only $available available." : 'This is sold out.']);
+            throw ValidationException::withMessages(['quantity' => $available ? __('Only :n available.', ['n' => Text::num($available)]) : __('This is sold out.')]);
         }
 
         Cart::set($key, $quantity);
 
-        return $request->boolean('buy_now') ? redirect('/checkout') : back()->with('status', 'Added to your cart.');
+        return $request->boolean('buy_now') ? redirect('/checkout') : back()->with('status', __('Added to your cart.'));
     }
 
     public function update(Request $request, string $key)
@@ -97,7 +99,7 @@ class CartController extends Controller
 
         session(['coupon' => $code]);
 
-        return back()->with('status', 'Coupon added.');
+        return back()->with('status', __('Coupon added.'));
     }
 
     public function checkout(Request $request)
@@ -113,7 +115,7 @@ class CartController extends Controller
             'cart' => fn () => $this->present($district, $request->user()),
             'addresses' => $address,
             'district' => $district,
-            'districts' => config('marketplace.districts'),
+            'districts' => Area::districts(),
             'methods' => SiteSetting::paymentMethods(),
         ]);
     }
@@ -126,8 +128,8 @@ class CartController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'phone' => ['required', 'regex:/^01[3-9]\d{8}$/'],
-            'division' => ['required', Rule::in(array_keys(config('marketplace.districts')))],
-            'district' => ['required', Rule::in(config('marketplace.districts')[$request->division] ?? [])],
+            'division' => ['required', Rule::in(array_keys(Area::districts()))],
+            'district' => ['required', Rule::in(Area::districts()[$request->division] ?? [])],
             'upozilla' => 'nullable|string|max:100',
             'address' => 'required|string|max:500',
             'note' => 'nullable|string|max:500',
@@ -136,8 +138,8 @@ class CartController extends Controller
             'payment_trx' => 'exclude_if:payment_method,cod|required|string|max:60|unique:checkouts,payment_trx',
             'expected_total' => 'required|numeric',
         ], [
-            'phone.regex' => 'Enter an 11-digit mobile number, like 01712345678.',
-            'payment_trx.unique' => 'This transaction ID was already used for another order.',
+            'phone.regex' => __('Enter an 11-digit mobile number, like 01712345678.'),
+            'payment_trx.unique' => __('This transaction ID was already used for another order.'),
         ]);
 
         $checkout = Orders::place($request->user(), $data);

@@ -29,11 +29,11 @@ trait HandlesOrders
             'status' => 'required|in:processing,shipped,completed,cancelled',
             'courier' => 'nullable|string|max:100', 'tracking_no' => 'nullable|string|max:100',
             'cancel_reason' => 'required_if:status,cancelled|nullable|string|max:200',
-        ], ['cancel_reason.required_if' => 'Tell the customer why it is cancelled.']);
+        ], ['cancel_reason.required_if' => __('Tell the customer why it is cancelled.')]);
 
         Orders::move($order, $data['status'], array_filter(collect($data)->except('status')->all()));
 
-        return back()->with('status', "Order {$order->order_number} updated.");
+        return back()->with('status', __('Order :order updated.', ['order' => $order->order_number]));
     }
 
     protected function answerReturn(Request $request, Order $order)
@@ -41,16 +41,16 @@ trait HandlesOrders
         $accept = $request->validate(['accept' => 'required|boolean'])['accept'];
 
         if ($order->return_status !== 'requested') {
-            throw ValidationException::withMessages(['status' => 'There is no open return request on this order.']);
+            throw ValidationException::withMessages(['status' => __('There is no open return request on this order.')]);
         }
 
         if ($accept) {
             Orders::move($order, 'returned');
         } else {
             $order->update(['return_status' => 'rejected']);
-            $order->user->notify(new Notice("Return declined for {$order->order_number}", 'Contact the shop if you have questions.', "/account/orders/{$order->id}"));
+            $order->user->notify(new Notice('Return declined for :order', 'Contact the shop if you have questions.', "/account/orders/{$order->id}", ['order' => $order->order_number]));
         }
 
-        return back()->with('status', $accept ? 'Return accepted. The items are back in stock.' : 'Return declined.');
+        return back()->with('status', $accept ? __('Return accepted. The items are back in stock.') : __('Return declined.'));
     }
 }

@@ -15,7 +15,7 @@ class RolePermissionSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $names = ['access admin', 'approve vendors', 'manage commission', 'manage payments', 'manage withdrawals', 'manage coupons', 'manage content', 'manage settings', 'view reports'];
+        $names = ['access admin', 'approve vendors', 'manage commission', 'manage payments', 'manage withdrawals', 'manage coupons', 'manage content', 'manage settings', 'manage areas', 'view reports'];
         foreach (['users', 'roles', 'permissions', 'vendors', 'categories', 'brands', 'products', 'orders'] as $thing) {
             foreach (['view', 'create', 'edit', 'delete'] as $action) {
                 $names[] = "$action $thing";

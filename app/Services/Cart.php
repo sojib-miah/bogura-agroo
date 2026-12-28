@@ -109,7 +109,7 @@ class Cart
         $subtotal = round($lines->sum('total'), 2);
 
         $coupon = $code ? Coupon::where('code', mb_strtoupper(trim($code)))->first() : null;
-        $couponError = $code && ! $coupon ? 'No coupon with this code.' : null;
+        $couponError = $code && ! $coupon ? __('No coupon with this code.') : null;
         $discount = 0.0;
 
         if ($coupon) {

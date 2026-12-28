@@ -62,7 +62,7 @@ class SystemController extends Controller
         ]);
 
         if (($data['parent_id'] ?? null) && $category->exists && $category->children()->exists()) {
-            throw ValidationException::withMessages(['parent_id' => 'This category has its own subcategories, so it has to stay at the top.']);
+            throw ValidationException::withMessages(['parent_id' => __('This category has its own subcategories, so it has to stay at the top.')]);
         }
 
         $data['sort_order'] ??= 0;
@@ -70,19 +70,19 @@ class SystemController extends Controller
         $data['slug'] = $category->slug ?? $this->slug(Category::class, $data['name']);
         $category->fill($data)->save();
 
-        return back()->with('status', "Category {$category->name} saved.");
+        return back()->with('status', __('Category :name saved.', ['name' => $category->name]));
     }
 
     public function deleteCategory(Category $category)
     {
         if ($category->products()->withTrashed()->exists() || $category->children()->exists()) {
-            return back()->with('error', 'This category still has products or subcategories. Turn it off instead.');
+            return back()->with('error', __('This category still has products or subcategories. Turn it off instead.'));
         }
 
         Images::delete($category->image);
         $category->delete();
 
-        return back()->with('status', 'Category deleted.');
+        return back()->with('status', __('Category deleted.'));
     }
 
     /* ---------- Brands ---------- */
@@ -107,19 +107,19 @@ class SystemController extends Controller
         $data['slug'] = $brand->slug ?? $this->slug(Brand::class, $data['name']);
         $brand->fill($data)->save();
 
-        return back()->with('status', "Brand {$brand->name} saved.");
+        return back()->with('status', __('Brand :name saved.', ['name' => $brand->name]));
     }
 
     public function deleteBrand(Brand $brand)
     {
         if ($brand->products()->exists()) {
-            return back()->with('error', 'This brand still has products. Turn it off instead.');
+            return back()->with('error', __('This brand still has products. Turn it off instead.'));
         }
 
         Images::delete($brand->logo);
         $brand->delete();
 
-        return back()->with('status', 'Brand deleted.');
+        return back()->with('status', __('Brand deleted.'));
     }
 
     /* ---------- Content ---------- */
@@ -136,12 +136,12 @@ class SystemController extends Controller
             'title' => 'required|string|max:120', 'subtitle' => 'nullable|string|max:200',
             'link' => ['nullable', 'string', 'max:255', 'regex:#^(/(?!/)|https?://)#'],
             'sort_order' => 'nullable|integer|min:0', 'is_active' => 'boolean', 'image' => self::IMAGE,
-        ], ['link.regex' => 'Start the link with / for a page on this site, or https:// for another site.']);
+        ], ['link.regex' => __('Start the link with / for a page on this site, or https:// for another site.')]);
         $data['sort_order'] ??= 0;
         $data['image'] = Images::replace($request->file('image'), $banner->image, 'banners', 1600);
         $banner->fill($data)->save();
 
-        return back()->with('status', 'Banner saved.');
+        return back()->with('status', __('Banner saved.'));
     }
 
     public function deleteBanner(Banner $banner)
@@ -149,7 +149,7 @@ class SystemController extends Controller
         Images::delete($banner->image);
         $banner->delete();
 
-        return back()->with('status', 'Banner deleted.');
+        return back()->with('status', __('Banner deleted.'));
     }
 
     public function messages()
@@ -168,7 +168,7 @@ class SystemController extends Controller
     {
         $message->delete();
 
-        return back()->with('status', 'Message deleted.');
+        return back()->with('status', __('Message deleted.'));
     }
 
     public function reviews()
@@ -181,7 +181,7 @@ class SystemController extends Controller
         $review->update(['is_visible' => ! $review->is_visible]);
         $review->refreshAverages();
 
-        return back()->with('status', $review->is_visible ? 'Review is visible again.' : 'Review hidden.');
+        return back()->with('status', $review->is_visible ? __('Review is visible again.') : __('Review hidden.'));
     }
 
     /* ---------- Users ---------- */
@@ -228,14 +228,14 @@ class SystemController extends Controller
             'phone' => ['nullable', 'required_without:email', 'regex:/^01[3-9]\d{8}$/', Rule::unique('users')->ignore($user)],
             'password' => [$user->exists ? 'nullable' : 'required', 'string', 'min:6'],
             'role' => 'required|exists:roles,name', 'is_active' => 'boolean',
-        ], ['phone.regex' => 'Enter an 11-digit mobile number, like 01712345678.']);
+        ], ['phone.regex' => __('Enter an 11-digit mobile number, like 01712345678.')]);
 
         if ($user->is($request->user()) && ($data['role'] !== $current || ! $request->boolean('is_active', true))) {
-            throw ValidationException::withMessages(['role' => 'You cannot change your own role or block yourself.']);
+            throw ValidationException::withMessages(['role' => __('You cannot change your own role or block yourself.')]);
         }
 
         if ($data['role'] === 'vendor' && ! $user->vendor) {
-            throw ValidationException::withMessages(['role' => 'This person has no shop yet. They become a seller when they open one from the Sell page.']);
+            throw ValidationException::withMessages(['role' => __('This person has no shop yet. They become a seller when they open one from the Sell page.')]);
         }
 
         $user->fill(collect($data)->except(['role', 'password'])->all());
@@ -245,7 +245,7 @@ class SystemController extends Controller
         $user->save();
         $user->syncRoles([$data['role']]);
 
-        return back()->with('status', "{$user->name} saved.");
+        return back()->with('status', __(':name saved.', ['name' => $user->name]));
     }
 
     public function deleteUser(Request $request, User $user)
@@ -253,16 +253,16 @@ class SystemController extends Controller
         $this->guardRole($request, $user->getRoleNames()->first());
 
         if ($user->is($request->user())) {
-            return back()->with('error', 'You cannot delete your own account.');
+            return back()->with('error', __('You cannot delete your own account.'));
         }
 
         if ($user->orders()->exists() || $user->vendor) {
-            return back()->with('error', 'This person has orders or a shop. Block the account instead.');
+            return back()->with('error', __('This person has orders or a shop. Block the account instead.'));
         }
 
         $user->delete();
 
-        return back()->with('status', 'User deleted.');
+        return back()->with('status', __('User deleted.'));
     }
 
     /* ---------- Roles and permissions ---------- */
@@ -279,7 +279,7 @@ class SystemController extends Controller
     public function saveRole(Request $request, ?Role $role = null)
     {
         $this->guardRole($request, $role?->name);
-        abort_if($role?->name === 'sup_admin', 403, 'The super admin always has every permission.');
+        abort_if($role?->name === 'sup_admin', 403, __('The super admin always has every permission.'));
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', Rule::unique('roles')->ignore($role)],
@@ -296,7 +296,7 @@ class SystemController extends Controller
         }
         $role->syncPermissions($data['permissions'] ?? []);
 
-        return back()->with('status', "Role {$role->name} saved.");
+        return back()->with('status', __('Role :name saved.', ['name' => $role->name]));
     }
 
     public function deleteRole(Request $request, Role $role)
@@ -304,12 +304,12 @@ class SystemController extends Controller
         $this->guardRole($request, $role->name);
 
         if (in_array($role->name, self::CORE_ROLES, true) || $role->users()->exists()) {
-            return back()->with('error', 'Built-in roles and roles that people still have cannot be deleted.');
+            return back()->with('error', __('Built-in roles and roles that people still have cannot be deleted.'));
         }
 
         $role->delete();
 
-        return back()->with('status', 'Role deleted.');
+        return back()->with('status', __('Role deleted.'));
     }
 
     public function savePermission(Request $request, ?Permission $permission = null)
@@ -317,14 +317,14 @@ class SystemController extends Controller
         $data = $request->validate(['name' => ['required', 'string', 'max:100', Rule::unique('permissions')->ignore($permission)]]);
         $permission ? $permission->update($data) : Permission::create($data);
 
-        return back()->with('status', 'Permission saved.');
+        return back()->with('status', __('Permission saved.'));
     }
 
     public function deletePermission(Permission $permission)
     {
         $permission->delete();
 
-        return back()->with('status', 'Permission deleted.');
+        return back()->with('status', __('Permission deleted.'));
     }
 
     /* ---------- Help ---------- */
@@ -338,7 +338,10 @@ class SystemController extends Controller
 
     public function settings()
     {
-        return Inertia::render('Admin/Settings', ['settings' => SiteSetting::values()]);
+        return Inertia::render('Admin/Settings', [
+            'settings' => SiteSetting::values(),
+            'ready' => collect(['about', 'returns', 'terms', 'privacy'])->mapWithKeys(fn ($p) => ["page_$p" => Guide::ready($p)]),
+        ]);
     }
 
     public function saveSettings(Request $request)
@@ -357,10 +360,10 @@ class SystemController extends Controller
             'pay_cod' => 'boolean', 'pay_bkash' => $number, 'pay_nagad' => $number, 'pay_rocket' => $number,
             'page_about' => 'nullable|string|max:20000', 'page_terms' => 'nullable|string|max:20000', 'page_privacy' => 'nullable|string|max:20000', 'page_returns' => 'nullable|string|max:20000',
             'logo' => self::IMAGE, 'favicon' => self::IMAGE,
-        ], ['notice_link.regex' => 'Start the link with / for a page on this site, or https:// for another site.']);
+        ], ['notice_link.regex' => __('Start the link with / for a page on this site, or https:// for another site.')]);
 
         if (! $request->boolean('pay_cod') && blank($data['pay_bkash'] ?? null) && blank($data['pay_nagad'] ?? null) && blank($data['pay_rocket'] ?? null)) {
-            throw ValidationException::withMessages(['pay_cod' => 'Keep at least one way to pay.']);
+            throw ValidationException::withMessages(['pay_cod' => __('Keep at least one way to pay.')]);
         }
 
         $site = SiteSetting::firstOrNew();
@@ -369,6 +372,6 @@ class SystemController extends Controller
         $site->data = [...($site->data ?? []), ...collect($data)->except(['logo', 'favicon'])->map(fn ($v) => $v ?? '')->all()];
         $site->save();
 
-        return back()->with('status', 'Settings saved.');
+        return back()->with('status', __('Settings saved.'));
     }
 }

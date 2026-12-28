@@ -50,7 +50,7 @@ const described = computed(() => (props.error || props.hint ? `${id}-note` : und
             <div v-else class="relative">
                 <input :id="id" v-model="model" :type="type === 'password' && shown ? 'text' : type" :step="type === 'number' ? 'any' : undefined" class="input" :class="{ 'pr-12': suffix || type === 'password' }" v-bind="{ ...$attrs, class: undefined }" :aria-invalid="!!error" :aria-describedby="described" />
                 <span v-if="suffix" class="pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center text-mute">{{ suffix }}</span>
-                <button v-if="type === 'password'" type="button" class="absolute inset-y-0 right-0 grid w-11 place-items-center text-mute" :aria-label="shown ? 'Hide password' : 'Show password'" @click="shown = !shown">
+                <button v-if="type === 'password'" type="button" class="absolute inset-y-0 right-0 grid w-11 place-items-center text-mute" :aria-label="shown ? t('Hide password') : t('Show password')" @click="shown = !shown">
                     <component :is="shown ? EyeOff : Eye" :size="18" />
                 </button>
             </div>

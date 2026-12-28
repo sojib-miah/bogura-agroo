@@ -7,12 +7,12 @@ const form = useForm({ email: "" });
 </script>
 
 <template>
-    <Head title="Forgot password" />
-    <AuthBox title="Forgot your password?">
+    <Head :title="t('Forgot password')" />
+    <AuthBox :title="t('Forgot your password?')">
         <form class="grid gap-4" @submit.prevent="form.post('/forgot-password')">
-            <Field v-model="form.email" label="Email" type="email" required autocomplete="email" hint="We will email you a link to choose a new password." :error="form.errors.email" />
-            <button class="btn" :disabled="form.processing">Send the link</button>
+            <Field v-model="form.email" :label="t('Email')" type="email" required autocomplete="email" :hint="t('We will email you a link to choose a new password.')" :error="form.errors.email" />
+            <button class="btn" :disabled="form.processing">{{ t("Send the link") }}</button>
         </form>
-        <template #foot>Signed up with a phone number? <Link href="/contact" class="link">Contact us</Link> to reset it.</template>
+        <template #foot>{{ t("Signed up with a phone number?") }} <Link href="/contact" class="link">{{ t("Contact us") }}</Link> {{ t("to reset it.") }}</template>
     </AuthBox>
 </template>

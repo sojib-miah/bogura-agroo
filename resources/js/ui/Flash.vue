@@ -16,7 +16,7 @@ watch(() => page.props.flash, (f) => {
             <div v-if="note" class="pointer-events-auto flex items-center gap-2.5 rounded-xl bg-ink py-1 pr-1 pl-4 font-medium text-bg shadow-xl transition duration-200">
                 <component :is="note.bad ? CircleAlert : CircleCheck" :size="20" class="shrink-0" />
                 {{ note.text }}
-                <button class="grid size-10 shrink-0 place-items-center" aria-label="Dismiss" @click="note = null"><X :size="16" /></button>
+                <button class="grid size-10 shrink-0 place-items-center" :aria-label="t('Dismiss')" @click="note = null"><X :size="16" /></button>
             </div>
         </Transition>
     </div>

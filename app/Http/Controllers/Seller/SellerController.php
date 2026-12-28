@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\HandlesOrders;
 use App\Http\Controllers\Concerns\SavesCoupons;
 use App\Http\Controllers\Concerns\SavesProducts;
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
@@ -16,6 +17,7 @@ use App\Models\Vendor;
 use App\Notifications\Notice;
 use App\Services\Images;
 use App\Services\Reports;
+use App\Services\Text;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -98,7 +100,7 @@ class SellerController extends Controller
         $approved = (bool) SiteSetting::get('product_auto_approve');
         $this->saveProduct($request, new Product(['vendor_id' => $this->shop()->id, 'is_approved' => $approved]));
 
-        return redirect('/seller/products')->with('status', $approved ? 'Product added.' : 'Product added. It goes live once an admin approves it.');
+        return redirect('/seller/products')->with('status', $approved ? __('Product added.') : __('Product added. It goes live once an admin approves it.'));
     }
 
     public function updateProduct(Request $request, Product $product)
@@ -106,7 +108,7 @@ class SellerController extends Controller
         $this->own($product->vendor_id);
         $this->saveProduct($request, $product);
 
-        return redirect('/seller/products')->with('status', 'Product saved.');
+        return redirect('/seller/products')->with('status', __('Product saved.'));
     }
 
     public function deleteProduct(Product $product)
@@ -116,7 +118,7 @@ class SellerController extends Controller
         $product->update(['sku' => null]);
         $product->delete();
 
-        return back()->with('status', 'Product deleted.');
+        return back()->with('status', __('Product deleted.'));
     }
 
     /* ---------- Orders ---------- */
@@ -142,7 +144,7 @@ class SellerController extends Controller
 
         // Once a parcel is out, only the platform can cancel it
         if ($request->status === 'cancelled' && $order->status === 'shipped') {
-            throw ValidationException::withMessages(['status' => 'This parcel is already on the way. Ask support to cancel it.']);
+            throw ValidationException::withMessages(['status' => __('This parcel is already on the way. Ask support to cancel it.')]);
         }
 
         return $this->moveOrder($request, $order);
@@ -179,11 +181,11 @@ class SellerController extends Controller
             $shop = Vendor::lockForUpdate()->findOrFail($this->shop()->id);
 
             if (! $shop->payout_method || ! $shop->payout_account) {
-                throw ValidationException::withMessages(['amount' => 'Add your payout account in Shop settings first.']);
+                throw ValidationException::withMessages(['amount' => __('Add your payout account in Shop settings first.')]);
             }
 
             if ($amount > $shop->balance()) {
-                throw ValidationException::withMessages(['amount' => 'You can withdraw up to ৳'.number_format(max(0, $shop->balance()), 2).'.']);
+                throw ValidationException::withMessages(['amount' => __('You can withdraw up to :amount.', ['amount' => '৳'.Text::num(number_format(max(0, $shop->balance()), 2))])]);
             }
 
             // The money leaves the balance now, so it cannot be asked for twice
@@ -191,7 +193,7 @@ class SellerController extends Controller
             $shop->transactions()->create(['type' => 'withdrawal', 'amount' => -$amount, 'note' => 'Withdrawal requested']);
         });
 
-        return back()->with('status', 'Withdrawal requested.');
+        return back()->with('status', __('Withdrawal requested.'));
     }
 
     /* ---------- Coupons ---------- */
@@ -218,7 +220,7 @@ class SellerController extends Controller
         $this->own($coupon->vendor_id);
         $coupon->delete();
 
-        return back()->with('status', 'Coupon deleted.');
+        return back()->with('status', __('Coupon deleted.'));
     }
 
     /* ---------- Reviews and questions ---------- */
@@ -239,7 +241,7 @@ class SellerController extends Controller
         $this->own($review->vendor_id);
         $review->update($request->validate(['reply' => 'nullable|string|max:1000']));
 
-        return back()->with('status', 'Reply saved.');
+        return back()->with('status', __('Reply saved.'));
     }
 
     public function answer(Request $request, Question $question)
@@ -248,7 +250,7 @@ class SellerController extends Controller
         $question->update($request->validate(['answer' => 'required|string|max:1000']));
         $question->user->notify(new Notice('Your question was answered', $question->product->name, '/product/'.$question->product->slug));
 
-        return back()->with('status', 'Answer published.');
+        return back()->with('status', __('Answer published.'));
     }
 
     /* ---------- Shop settings ---------- */
@@ -260,7 +262,7 @@ class SellerController extends Controller
         return Inertia::render('Seller/Settings', [
             'shop' => $shop->makeVisible($shop->getHidden())->toArray(),
             'rate' => $shop->commission_rate ?? SiteSetting::get('commission_rate'),
-            'districts' => config('marketplace.districts'),
+            'districts' => Area::districts(),
             'methods' => config('marketplace.payout_methods'),
         ]);
     }
@@ -274,10 +276,8 @@ class SellerController extends Controller
             'shop_name' => ['required', 'string', 'max:255', Rule::unique('vendors')->ignore($shop)],
             'description' => 'nullable|string|max:5000',
             'phone' => $text, 'email' => 'nullable|email|max:255', 'website' => 'nullable|url:http,https|max:255',
-            'division' => ['required', Rule::in(array_keys(config('marketplace.districts')))],
-            'district' => ['required', Rule::in(config('marketplace.districts')[$request->division] ?? [])],
-            'upozilla' => $text, 'union_name' => $text, 'city_corporation' => $text, 'pouroshova' => $text, 'word_number' => $text,
-            'address' => 'nullable|string|max:500', 'postcode' => 'nullable|string|max:10',
+            ...Area::rules($request),
+            'postcode' => 'nullable|string|max:10',
             'nid_number' => $text, 'trade_license' => $text, 'tin_number' => $text, 'bin_number' => $text,
             'payout_method' => ['nullable', Rule::in(array_keys(config('marketplace.payout_methods')))],
             'payout_account' => 'required_with:payout_method|nullable|string|max:255', 'payout_name' => $text,
@@ -287,8 +287,8 @@ class SellerController extends Controller
 
         $data['logo'] = Images::replace($request->file('logo'), $shop->logo, 'vendors', 400);
         $data['banner'] = Images::replace($request->file('banner'), $shop->banner, 'vendors', 1600);
-        $shop->update($data);
+        $shop->update([...$data, ...Area::columns($data)]);
 
-        return back()->with('status', 'Shop saved.');
+        return back()->with('status', __('Shop saved.'));
     }
 }

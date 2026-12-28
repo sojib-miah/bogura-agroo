@@ -53,13 +53,13 @@ class AccountController extends Controller
         abort_unless($order->user_id === $request->user()->id, 404);
 
         if ($order->status !== 'pending') {
-            throw ValidationException::withMessages(['status' => 'The shop has already started on this order. Contact them to cancel it.']);
+            throw ValidationException::withMessages(['status' => __('The shop has already started on this order. Contact them to cancel it.')]);
         }
 
         Orders::move($order, 'cancelled', ['cancel_reason' => $request->validate(['reason' => 'nullable|string|max:200'])['reason'] ?? 'Cancelled by the customer']);
-        $order->vendor->user->notify(new Notice("Order {$order->order_number} was cancelled", 'The customer cancelled it.', "/seller/orders/{$order->id}"));
+        $order->vendor->user->notify(new Notice('Order :order was cancelled', 'The customer cancelled it.', "/seller/orders/{$order->id}", ['order' => $order->order_number]));
 
-        return back()->with('status', 'Order cancelled.');
+        return back()->with('status', __('Order cancelled.'));
     }
 
     public function requestReturn(Request $request, Order $order)
@@ -69,9 +69,9 @@ class AccountController extends Controller
         abort_unless($this->canReturn($order->load('items.product')), 422);
 
         $order->update(['return_status' => 'requested', 'return_reason' => $data['reason']]);
-        $order->vendor->user->notify(new Notice("Return requested for {$order->order_number}", $data['reason'], "/seller/orders/{$order->id}"));
+        $order->vendor->user->notify(new Notice('Return requested for :order', $data['reason'], "/seller/orders/{$order->id}", ['order' => $order->order_number]));
 
-        return back()->with('status', 'Return requested. The shop will answer soon.');
+        return back()->with('status', __('Return requested. The shop will answer soon.'));
     }
 
     public function review(Request $request, OrderItem $item)
@@ -83,7 +83,7 @@ class AccountController extends Controller
             ...$data, 'product_id' => $item->product_id, 'vendor_id' => $item->order->vendor_id, 'user_id' => $request->user()->id,
         ])->refreshAverages();
 
-        return back()->with('status', 'Thanks for the review.');
+        return back()->with('status', __('Thanks for the review.'));
     }
 
     public function ask(Request $request, Product $product)
@@ -91,7 +91,7 @@ class AccountController extends Controller
         $product->questions()->create([...$request->validate(['question' => 'required|string|min:5|max:500']), 'user_id' => $request->user()->id]);
         $product->vendor->user->notify(new Notice('New question', $product->name, '/seller/feedback'));
 
-        return back()->with('status', 'Question sent. It shows here once the shop answers.');
+        return back()->with('status', __('Question sent. It shows here once the shop answers.'));
     }
 
     public function wishlist(Request $request)
@@ -103,7 +103,7 @@ class AccountController extends Controller
     {
         $added = $request->user()->wishlist()->toggle($product->id)['attached'];
 
-        return back()->with('status', $added ? 'Saved to your wishlist.' : 'Removed from your wishlist.');
+        return back()->with('status', $added ? __('Saved to your wishlist.') : __('Removed from your wishlist.'));
     }
 
     public function follow(Request $request, Vendor $vendor)
@@ -111,7 +111,7 @@ class AccountController extends Controller
         abort_unless($vendor->isApproved(), 404);
         $added = $request->user()->following()->toggle($vendor->id)['attached'];
 
-        return back()->with('status', $added ? "Following {$vendor->shop_name}. We will tell you about new products." : "You no longer follow {$vendor->shop_name}.");
+        return back()->with('status', $added ? __('Following :shop. We will tell you about new products.', ['shop' => $vendor->shop_name]) : __('You no longer follow :shop.', ['shop' => $vendor->shop_name]));
     }
 
     public function following(Request $request)
@@ -126,7 +126,7 @@ class AccountController extends Controller
     {
         $added = $request->user()->stockAlerts()->toggle($product->id)['attached'];
 
-        return back()->with('status', $added ? 'We will tell you when it is back.' : 'Reminder removed.');
+        return back()->with('status', $added ? __('We will tell you when it is back.') : __('Reminder removed.'));
     }
 
     public function notifications(Request $request)
@@ -160,12 +160,12 @@ class AccountController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'new_password' => 'nullable|string|min:6|confirmed',
             'old_password' => 'nullable|string',
-        ], ['phone.regex' => 'Enter an 11-digit mobile number, like 01712345678.']);
+        ], ['phone.regex' => __('Enter an 11-digit mobile number, like 01712345678.')]);
 
         // The login details are what protects the account, so changing them needs the current password
         $changesLogin = $data['email'] !== $user->email || $data['phone'] !== $user->phone || filled($data['new_password'] ?? null);
         if ($changesLogin && ! Hash::check((string) $request->old_password, $user->password)) {
-            throw ValidationException::withMessages(['old_password' => 'Enter your current password to change your email, phone or password.']);
+            throw ValidationException::withMessages(['old_password' => __('Enter your current password to change your email, phone or password.')]);
         }
 
         $user->fill(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone']]);
@@ -175,14 +175,14 @@ class AccountController extends Controller
         }
         $user->save();
 
-        return back()->with('status', 'Profile saved.');
+        return back()->with('status', __('Profile saved.'));
     }
 
     public function deleteAddress(Request $request, int $id)
     {
         $request->user()->addresses()->whereKey($id)->delete();
 
-        return back()->with('status', 'Address removed.');
+        return back()->with('status', __('Address removed.'));
     }
 
     /** A printable invoice for the customer, the shop, or an admin. */

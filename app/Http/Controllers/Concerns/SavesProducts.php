@@ -64,15 +64,15 @@ trait SavesProducts
             'images' => 'nullable|array|max:8', 'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144',
             'keep' => 'nullable|array', 'keep.*' => 'integer',
         ], [
-            'special_price.lt' => 'The sale price must be lower than the regular price.',
-            'video_url.url' => 'Use a full link that starts with https://.',
-        ], ['specs.*.name' => 'detail name', 'specs.*.value' => 'detail value', 'variants.*.name' => 'option name', 'variants.*.stock_quantity' => 'option stock', 'variants.*.price' => 'option price', 'images.*' => 'photo']);
+            'special_price.lt' => __('The sale price must be lower than the regular price.'),
+            'video_url.url' => __('Use a full link that starts with https://.'),
+        ], ['specs.*.name' => __('detail name'), 'specs.*.value' => __('detail value'), 'variants.*.name' => __('option name'), 'variants.*.stock_quantity' => __('option stock'), 'variants.*.price' => __('option price'), 'images.*' => __('photo')]);
 
         $keep = array_map('intval', $data['keep'] ?? []);
         $uploads = $request->file('images', []);
 
         if ($product->exists && $product->images()->whereKey($keep)->count() + count($uploads) > 8) {
-            throw ValidationException::withMessages(['images' => 'A product can have up to 8 photos.']);
+            throw ValidationException::withMessages(['images' => __('A product can have up to 8 photos.')]);
         }
 
         $variants = collect($data['variants'] ?? []);

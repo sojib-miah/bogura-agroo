@@ -2,10 +2,11 @@
 import { computed } from "vue";
 import { Check } from "@lucide/vue";
 import { dateTime } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const props = defineProps({ order: Object });
 const at = computed(() => ["pending", "processing", "shipped", "completed"].indexOf(props.order.status));
-const steps = computed(() => [["Ordered", props.order.created_at], ["Packing", null], ["On the way", props.order.shipped_at], ["Delivered", props.order.completed_at]]);
+const steps = computed(() => [[t("Ordered"), props.order.created_at], [t("Packing"), null], [t("On the way"), props.order.shipped_at], [t("Delivered"), props.order.completed_at]]);
 </script>
 
 <template>

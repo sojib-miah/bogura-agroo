@@ -12,10 +12,10 @@ const set = (line, quantity) => router.patch(`/cart/${line.key}`, { quantity: Ma
 </script>
 
 <template>
-    <Head title="Cart" />
+    <Head :title="t('Cart')" />
     <div class="wrap pt-6">
-        <h1 class="mb-5 text-3xl">Your cart</h1>
-        <Empty v-if="!cart.groups.length" title="Your bag is empty"><p>Walk down the street and pick something.</p><Link href="/products" class="btn mt-4">Browse products</Link></Empty>
+        <h1 class="mb-5 text-3xl">{{ t("Your cart") }}</h1>
+        <Empty v-if="!cart.groups.length" :title="t('Your bag is empty')"><p>{{ t("Walk down the street and pick something.") }}</p><Link href="/products" class="btn mt-4">{{ t("Browse products") }}</Link></Empty>
         <div v-else class="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
             <div class="grid gap-5">
                 <section v-for="g in cart.groups" :key="g.shop.id" class="card overflow-hidden">
@@ -25,13 +25,13 @@ const set = (line, quantity) => router.patch(`/cart/${line.key}`, { quantity: Ma
                         <Link :href="`/product/${l.slug}`" class="size-18 overflow-hidden rounded-xl" tabindex="-1" aria-hidden="true"><Pic :src="l.thumbnail" :icon="l.icon" :tone="g.shop.id" /></Link>
                         <div class="min-w-0">
                             <Link :href="`/product/${l.slug}`" class="font-medium hover:text-leaf">{{ l.name }}</Link>
-                            <p class="text-sm text-mute"><template v-if="l.variant">{{ l.variant }} · </template>{{ money(l.price) }} per {{ l.unit }}</p>
-                            <p v-if="l.available !== null && l.quantity > l.available" class="text-sm font-semibold text-rani">{{ l.available ? `Only ${l.available} left` : "Sold out" }}</p>
+                            <p class="text-sm text-mute"><template v-if="l.variant">{{ l.variant }} · </template>{{ t(":price per :unit", { price: money(l.price), unit: t(l.unit) }) }}</p>
+                            <p v-if="l.available !== null && l.quantity > l.available" class="text-sm font-semibold text-rani">{{ l.available ? t('Only :available left', { available: l.available }) : t('Sold out') }}</p>
                         </div>
                         <div class="flex items-center max-sm:col-start-2">
-                            <button class="icon-btn border border-line" :aria-label="l.quantity === 1 ? `Remove ${l.name}` : 'One less'" @click="set(l, l.quantity - 1)"><component :is="l.quantity === 1 ? Trash2 : Minus" :size="16" /></button>
-                            <input :value="l.quantity" type="number" min="0" class="num w-12 bg-transparent text-center font-semibold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" :aria-label="`Quantity of ${l.name}`" @change="set(l, $event.target.value)" />
-                            <button class="icon-btn border border-line" aria-label="One more" :disabled="l.available !== null && l.quantity >= l.available" @click="set(l, l.quantity + 1)"><Plus :size="16" /></button>
+                            <button class="icon-btn border border-line" :aria-label="l.quantity === 1 ? t('Remove :name', { name: l.name }) : t('One less')" @click="set(l, l.quantity - 1)"><component :is="l.quantity === 1 ? Trash2 : Minus" :size="16" /></button>
+                            <input :value="l.quantity" type="number" min="0" class="num w-12 bg-transparent text-center font-semibold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" :aria-label="t('Quantity of :name', { name: l.name })" @change="set(l, $event.target.value)" />
+                            <button class="icon-btn border border-line" :aria-label="t('One more')" :disabled="l.available !== null && l.quantity >= l.available" @click="set(l, l.quantity + 1)"><Plus :size="16" /></button>
                         </div>
                         <b class="num text-right font-sign text-lg max-sm:col-start-2 max-sm:text-left">{{ money(l.total) }}</b>
                     </article>
@@ -39,9 +39,9 @@ const set = (line, quantity) => router.patch(`/cart/${line.key}`, { quantity: Ma
             </div>
             <aside class="card grid gap-4 p-5 lg:sticky lg:top-36">
                 <CouponBox :cart="cart" />
-                <Totals :rows="[['Items', cart.subtotal], ['Discount', -cart.discount], ['Delivery, up to', cart.shipping, true], ['VAT', cart.tax]]" :total="cart.total" />
-                <p class="text-sm text-mute">Each shop sends its own parcel. Delivery drops when the shop is in your district.</p>
-                <Link href="/checkout" class="btn">Go to checkout</Link>
+                <Totals :rows="[[t('Items'), cart.subtotal], [t('Discount'), -cart.discount], [t('Delivery, up to'), cart.shipping, true], [t('VAT'), cart.tax]]" :total="cart.total" />
+                <p class="text-sm text-mute">{{ t("Each shop sends its own parcel. Delivery drops when the shop is in your district.") }}</p>
+                <Link href="/checkout" class="btn">{{ t("Go to checkout") }}</Link>
             </aside>
         </div>
     </div>

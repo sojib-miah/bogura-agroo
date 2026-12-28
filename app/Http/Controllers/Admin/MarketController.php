@@ -66,7 +66,7 @@ class MarketController extends Controller
                 ->when($request->status, fn ($q, $s) => $q->where('status', $s))
                 ->when($request->q, fn ($q, $t) => $q->where(fn ($q) => $q->where('shop_name', 'like', "%$t%")->orWhere('district', 'like', "%$t%")
                     ->orWhereHas('user', fn ($u) => $u->where('email', 'like', "%$t%")->orWhere('phone', 'like', "%$t%"))))
-                ->latest('id')->paginate(20)->withQueryString()->through(fn ($v) => $v->makeVisible($v->getHidden())),
+                ->latest('id')->paginate(20)->withQueryString()->through(fn ($v) => $v->makeVisible($v->getHidden())->append('full_address')),
             'filters' => (object) $request->only(['q', 'status']),
             'rate' => (float) SiteSetting::get('commission_rate'),
         ]);
@@ -78,7 +78,7 @@ class MarketController extends Controller
         $vendor->update(['status_note' => null, ...$data]);
         $vendor->user->notify(new Notice("Your shop is {$data['status']}", $data['status_note'] ?? $vendor->shop_name, '/seller'));
 
-        return back()->with('status', "{$vendor->shop_name} is now {$data['status']}.");
+        return back()->with('status', __(":shop is now {$data['status']}.", ['shop' => $vendor->shop_name]));
     }
 
     /** An empty rate means "use the category or global rate". Only new orders are affected. */
@@ -86,14 +86,14 @@ class MarketController extends Controller
     {
         $vendor->update($request->validate(['commission_rate' => 'nullable|numeric|min:0|max:100']) + ['commission_rate' => null]);
 
-        return back()->with('status', "Commission saved for {$vendor->shop_name}.");
+        return back()->with('status', __('Commission saved for :shop.', ['shop' => $vendor->shop_name]));
     }
 
     public function vendorFlags(Request $request, Vendor $vendor)
     {
         $vendor->update($request->validate(['is_featured' => 'sometimes|boolean', 'is_verified' => 'sometimes|boolean']));
 
-        return back()->with('status', 'Shop saved.');
+        return back()->with('status', __('Shop saved.'));
     }
 
     public function vendorAdjust(Request $request, Vendor $vendor)
@@ -102,20 +102,20 @@ class MarketController extends Controller
         $vendor->transactions()->create([...$data, 'type' => 'adjustment']);
         $vendor->user->notify(new Notice('Wallet adjusted', $data['note'], '/seller/wallet'));
 
-        return back()->with('status', 'Wallet adjusted.');
+        return back()->with('status', __('Wallet adjusted.'));
     }
 
     public function deleteVendor(Vendor $vendor)
     {
         if ($vendor->orders()->exists() || $vendor->transactions()->exists()) {
-            return back()->with('error', 'This shop has orders or money on record. Suspend it instead.');
+            return back()->with('error', __('This shop has orders or money on record. Suspend it instead.'));
         }
 
         $vendor->user->removeRole('vendor');
         $vendor->user->assignRole('user');
         $vendor->delete();
 
-        return back()->with('status', "{$vendor->shop_name} deleted.");
+        return back()->with('status', __(':shop deleted.', ['shop' => $vendor->shop_name]));
     }
 
     /* ---------- Products ---------- */
@@ -143,7 +143,7 @@ class MarketController extends Controller
             $product->vendor->user->notify(new Notice($product->is_approved ? 'Product approved' : 'Product taken offline', $product->name, '/seller/products'));
         }
 
-        return back()->with('status', 'Product saved.');
+        return back()->with('status', __('Product saved.'));
     }
 
     public function createProduct()
@@ -154,10 +154,10 @@ class MarketController extends Controller
 
     public function storeProduct(Request $request)
     {
-        $vendor = $request->validate(['vendor_id' => 'required|exists:vendors,id'], ['vendor_id.required' => 'Choose the shop that sells this.'])['vendor_id'];
+        $vendor = $request->validate(['vendor_id' => 'required|exists:vendors,id'], ['vendor_id.required' => __('Choose the shop that sells this.')])['vendor_id'];
         $this->saveProduct($request, new Product(['vendor_id' => $vendor, 'is_approved' => true]));
 
-        return redirect('/admin/products')->with('status', 'Product added.');
+        return redirect('/admin/products')->with('status', __('Product added.'));
     }
 
     public function editProduct(Product $product)
@@ -169,7 +169,7 @@ class MarketController extends Controller
     {
         $this->saveProduct($request, $product);
 
-        return redirect('/admin/products')->with('status', 'Product saved.');
+        return redirect('/admin/products')->with('status', __('Product saved.'));
     }
 
     public function deleteProduct(Product $product)
@@ -177,7 +177,7 @@ class MarketController extends Controller
         $product->update(['sku' => null]);
         $product->delete();
 
-        return back()->with('status', 'Product deleted.');
+        return back()->with('status', __('Product deleted.'));
     }
 
     /* ---------- Orders and payments ---------- */
@@ -206,9 +206,9 @@ class MarketController extends Controller
     {
         abort_unless($order->refund_status === 'due', 422);
         $order->update(['refund_status' => 'done']);
-        $order->user->notify(new Notice("Refund sent for {$order->order_number}", '৳'.number_format((float) $order->total, 2), "/account/orders/{$order->id}"));
+        $order->user->notify(new Notice('Refund sent for :order', '৳'.number_format((float) $order->total, 2), "/account/orders/{$order->id}", ['order' => $order->order_number]));
 
-        return back()->with('status', 'Marked as refunded.');
+        return back()->with('status', __('Marked as refunded.'));
     }
 
     public function payments(Request $request)
@@ -225,7 +225,7 @@ class MarketController extends Controller
         $ok = $request->validate(['ok' => 'required|boolean'])['ok'];
         Orders::verifyPayment($checkout, (bool) $ok);
 
-        return back()->with('status', $ok ? 'Payment verified. The shops can ship now.' : 'Payment refused and the orders were cancelled.');
+        return back()->with('status', $ok ? __('Payment verified. The shops can ship now.') : __('Payment refused and the orders were cancelled.'));
     }
 
     /* ---------- Withdrawals ---------- */
@@ -241,13 +241,13 @@ class MarketController extends Controller
 
     public function processWithdrawal(Request $request, Withdrawal $withdrawal)
     {
-        $data = $request->validate(['status' => 'required|in:paid,rejected', 'note' => 'required|string|max:200'], ['note.required' => 'Add the transaction ID, or the reason for refusing.']);
+        $data = $request->validate(['status' => 'required|in:paid,rejected', 'note' => 'required|string|max:200'], ['note.required' => __('Add the transaction ID, or the reason for refusing.')]);
 
         DB::transaction(function () use ($withdrawal, $data) {
             $locked = Withdrawal::lockForUpdate()->findOrFail($withdrawal->id);
 
             if ($locked->status !== 'pending') {
-                throw ValidationException::withMessages(['note' => 'This withdrawal was already handled.']);
+                throw ValidationException::withMessages(['note' => __('This withdrawal was already handled.')]);
             }
 
             $locked->update([...$data, 'processed_at' => now()]);
@@ -259,7 +259,7 @@ class MarketController extends Controller
 
         $withdrawal->vendor->user->notify(new Notice("Withdrawal {$data['status']}", '৳'.number_format($withdrawal->amount, 2).' · '.$data['note'], '/seller/wallet'));
 
-        return back()->with('status', "Withdrawal marked as {$data['status']}.");
+        return back()->with('status', __("Withdrawal marked as {$data['status']}."));
     }
 
     /* ---------- Coupons ---------- */
@@ -283,7 +283,7 @@ class MarketController extends Controller
     {
         $coupon->delete();
 
-        return back()->with('status', 'Coupon deleted.');
+        return back()->with('status', __('Coupon deleted.'));
     }
 
     /* ---------- Commission report ---------- */
@@ -303,7 +303,7 @@ class MarketController extends Controller
             return response()->streamDownload(function () use ($rows) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\u{FEFF}"); // lets Excel read Bangla names
-                fputcsv($out, ['Shop', 'Orders', 'Sales', 'Seller discounts', 'Platform discounts', 'Commission', 'Seller earning'], escape: '');
+                fputcsv($out, array_map('__', ['Shop', 'Orders', 'Sales', 'Shop discounts', 'Site discounts', 'Commission', 'Shop earns']), escape: '');
                 foreach ($rows as $r) {
                     // A leading = + - @ would run as a formula in Excel
                     $name = preg_match('/^[=+\-@\t\r]/', $r->shop_name) ? "'".$r->shop_name : $r->shop_name;

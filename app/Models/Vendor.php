@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Text;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -161,16 +162,12 @@ class Vendor extends Model
     {
         return collect([
             $this->address,
-            $this->word_number ? "Word: {$this->word_number}" : null,
-            $this->ward,
-            $this->union_name,
-            $this->pouroshova,
-            $this->city_corporation,
-            $this->upozilla,
-            $this->district,
-            $this->division,
+            $this->word_number ? __('Ward :n', ['n' => Text::num($this->word_number)]) : null,
+            ...Area::names($this),
+            $this->district ? __($this->district) : null,
+            $this->division && $this->division !== $this->district ? __($this->division) : null,
             $this->postcode,
-            $this->country,
+            $this->country ? __($this->country) : null,
         ])->filter()->implode(', ');
     }
 }
