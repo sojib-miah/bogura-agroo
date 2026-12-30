@@ -17,6 +17,8 @@ use App\Models\Vendor;
 use App\Models\VendorTransaction;
 use App\Models\Withdrawal;
 use App\Notifications\Notice;
+use App\Services\Books;
+use App\Services\Csv;
 use App\Services\Orders;
 use App\Services\Reports;
 use Illuminate\Http\Request;
@@ -189,7 +191,7 @@ class MarketController extends Controller
 
     public function order(Order $order)
     {
-        return Inertia::render('Seller/Order', ['order' => $order->load(['checkout', 'items.product:id,slug', 'vendor:id,shop_name', 'user:id,name,email,phone']), 'base' => '/admin']);
+        return Inertia::render('Seller/Order', ['order' => $order->load(['checkout', 'items.product:id,slug', 'vendor:id,shop_name', 'user:id,name,email,phone']), 'to' => $order->checkout->full_address, 'base' => '/admin']);
     }
 
     public function updateOrder(Request $request, Order $order)
@@ -254,6 +256,8 @@ class MarketController extends Controller
 
             if ($data['status'] === 'rejected') {
                 $locked->vendor->transactions()->create(['type' => 'withdrawal', 'amount' => $locked->amount, 'note' => 'Withdrawal refused: '.$data['note']]);
+            } else {
+                Books::withdrawal($locked);
             }
         });
 
@@ -300,17 +304,9 @@ class MarketController extends Controller
             ->orderByDesc('commission')->toBase()->get();
 
         if ($request->boolean('csv')) {
-            return response()->streamDownload(function () use ($rows) {
-                $out = fopen('php://output', 'w');
-                fwrite($out, "\u{FEFF}"); // lets Excel read Bangla names
-                fputcsv($out, array_map('__', ['Shop', 'Orders', 'Sales', 'Shop discounts', 'Site discounts', 'Commission', 'Shop earns']), escape: '');
-                foreach ($rows as $r) {
-                    // A leading = + - @ would run as a formula in Excel
-                    $name = preg_match('/^[=+\-@\t\r]/', $r->shop_name) ? "'".$r->shop_name : $r->shop_name;
-                    fputcsv($out, [$name, $r->orders, $r->subtotal, $r->seller_discount, $r->platform_discount, $r->commission, $r->earning], escape: '');
-                }
-                fclose($out);
-            }, "commission-{$from->toDateString()}-to-{$to->toDateString()}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+            return Csv::download("commission-{$from->toDateString()}-to-{$to->toDateString()}",
+                array_map('__', ['Shop', 'Orders', 'Sales', 'Shop discounts', 'Site discounts', 'Commission', 'Shop earns']),
+                $rows->map(fn ($r) => [$r->shop_name, $r->orders, $r->subtotal, $r->seller_discount, $r->platform_discount, $r->commission, $r->earning]));
         }
 
         return Inertia::render('Admin/Report', ['rows' => $rows, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);

@@ -64,6 +64,43 @@ Example: a product costs 1,000 taka, commission is 10% and delivery is 60 taka. 
 
 To take money out, enter an amount in **Wallet** and press **Withdraw**. When the admin has paid you, the transaction ID appears there.
 
+## Your own accounts
+
+The seller panel keeps the books of your whole shop, not only of what you sell on the site. Nobody but you sees them, and there is no commission on sales you make at the counter.
+
+Before you begin:
+
+1. In **Cash and expenses**, press **Add expense or cash**, choose **Money at the start** and enter what you have in cash, bKash, Nagad, Rocket and the bank.
+2. Fill in **Your cost** on your products. Without it the profit looks too high.
+3. Add customers and suppliers who already have a due, and enter it in **Due from before**.
+
+### Selling at the counter
+
+Press **Counter sales > New sale**. Search for a product or scan its barcode, and change the quantity or price if you like. For work or goods that are not in your list, press **Something else**. Prices are what the customer pays, VAT included.
+
+- **Paid in full:** the usual case. If you enter more than the bill under **Received**, you see how much change to give back.
+- **On credit:** choose a customer or press **New customer**, then enter what they paid, or press **All on credit**.
+
+**Save sale** takes the goods out of the same stock the site uses. Then press **Print** for a receipt. **Return** takes back all or part of a sale, and **Cancel this bill** undoes a mistake.
+
+Products from your stock are sold in whole numbers. For half a kilo, use **Something else**, or list the product by the gram.
+
+### Customers and dues
+
+**Customers** shows who owes you. Open a name to see everything between you, collect a due, let part of it go or print a statement. These customers do not need an account on the site.
+
+### Buying goods
+
+Under **Purchases > New purchase**, choose the products and enter what one cost you. The stock goes up, and **Your cost** becomes the average of the old and the new goods. What you do not pay at once becomes a due under **Suppliers**. Things you use up yourself, like shopping bags, go in as **Something else** and count as spent.
+
+### Expenses and cash
+
+Write down rent, salaries and other costs in **Cash and expenses**. **Owner took out** is money for yourself, so it does not lower the profit. **Move money** is for things like taking cash to the bank. Withdrawals from the site wallet appear by themselves once the admin has paid them.
+
+### Profit
+
+**Profit and accounts** adds up counter sales and delivered online orders, and takes off the cost of the goods and your expenses. Next to it you see what the shop has, what others owe you and what you owe. **Download CSV** opens in Excel.
+
 ## Talking to customers
 
 - **Messages:** customers who write to you. You can write to people who wrote or bought first, also with **Message the customer** on an order.

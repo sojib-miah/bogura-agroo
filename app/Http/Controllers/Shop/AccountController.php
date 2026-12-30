@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -38,6 +39,7 @@ class AccountController extends Controller
         return Inertia::render('Account/Order', [
             'order' => $order->load(['checkout', 'vendor:id,shop_name,slug,phone', 'items.review', 'items.product:id,slug,is_returnable,return_days'])
                 ->makeHidden(['commission_amount', 'vendor_earning'])->setRelation('items', $order->items->makeHidden(['commission_rate', 'commission_amount', 'vendor_amount'])),
+            'to' => $order->checkout->full_address,
             'canReturn' => $this->canReturn($order),
         ]);
     }
@@ -141,7 +143,9 @@ class AccountController extends Controller
     {
         return Inertia::render('Account/Profile', [
             'user' => $request->user()->only(['name', 'email', 'phone', 'image']),
-            'addresses' => $request->user()->addresses()->latest('id')->get(),
+            'mine' => $request->user()->profileAddress,
+            'addresses' => $request->user()->addresses()->where('is_profile', false)->latest('id')->get(),
+            'districts' => Area::districts(),
         ]);
     }
 
@@ -178,6 +182,17 @@ class AccountController extends Controller
         return back()->with('status', __('Profile saved.'));
     }
 
+    /** The customer's own address, the one checkout offers first. */
+    public function saveAddress(Request $request)
+    {
+        $request->merge(['phone' => User::normalizePhone($request->phone) ?? $request->phone]);
+        $data = $request->validate(Area::deliveryRules($request), ['phone.regex' => __('Enter an 11-digit mobile number, like 01712345678.')]);
+
+        $request->user()->profileAddress()->updateOrCreate([], [...Area::columns($data), 'name' => $data['name'], 'phone' => $data['phone'], 'is_profile' => true]);
+
+        return back()->with('status', __('Address saved.'));
+    }
+
     public function deleteAddress(Request $request, int $id)
     {
         $request->user()->addresses()->whereKey($id)->delete();
@@ -193,6 +208,7 @@ class AccountController extends Controller
 
         $order->load(['checkout', 'items', 'vendor:id,shop_name,phone,email,address,district,bin_number']);
         $order->vendor->makeVisible('bin_number');
+        $order->checkout->append('full_address');
 
         return Inertia::render('Account/Invoice', [
             'order' => $order->makeHidden(['commission_amount', 'vendor_earning'])->setRelation('items', $order->items->makeHidden(['commission_rate', 'commission_amount', 'vendor_amount'])),

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashEntry;
 use App\Models\User;
 use App\Services\Guide;
 use Illuminate\Support\Facades\File;
@@ -64,6 +65,10 @@ class LanguageTest extends TestCase
             $check('/__\(\'((?:[^\'\\\\]|\\\\.)*)\'/u', $code);
             $check('/new Notice\(\'([^\']+)\'/u', $code);
         }
+
+        // Names of cash lines and CSV headings reach the page through a variable
+        $check('/\'([A-Z][a-z][^\'\\\\\/]*)\'/u', file_get_contents(app_path('Http/Controllers/Seller/BooksController.php')));
+        $missing = [...$missing, ...array_diff(CashEntry::CATEGORIES, array_keys($words))];
 
         $this->assertSame([], array_values(array_unique($missing)));
         foreach (config('marketplace.districts') as $division => $districts) {

@@ -72,6 +72,7 @@ Route::middleware('auth')->controller(AccountController::class)->group(function 
         Route::get('/notifications', 'notifications');
         Route::get('/profile', 'profile');
         Route::post('/profile', 'updateProfile')->middleware('throttle:forms');
+        Route::post('/address', 'saveAddress')->middleware('throttle:forms');
         Route::delete('/addresses/{id}', 'deleteAddress');
     });
     Route::post('/wishlist/{product}', 'toggleWish');

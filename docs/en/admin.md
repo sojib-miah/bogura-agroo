@@ -58,7 +58,7 @@ Open **Withdrawals > To pay**. Send the money to the number shown, press **I pai
 
 ## The home page
 
-- **Banners:** the slider at the top. Use pictures of about 1600 × 600 pixels and keep words out of the bottom part, where the shop cards sit. Without a picture, three products are shown.
+- **Banners:** the slider at the top. Use pictures of about 1600 × 600 pixels. Without a picture, three products are shown.
 - **Notice above the header:** one line in Settings, such as holiday news. It is hidden when empty.
 - **Products:** press the star to put a product under **Picked for you**.
 - **Flash sale:** fills itself when sellers set a sale price and a sale end.
@@ -101,5 +101,5 @@ If a page does not open, look at the end of `storage/logs/laravel.log`.
 - The Bangla text of menus, buttons and messages is in `lang/bn.json`. Change a word there, then run `npm run build`.
 - Products, shops, categories, banners and notices appear as they were typed, in both languages.
 - **Areas** holds every division, district, upazila, union, city corporation and pouroshova. Press a name to go inside it, or search for any area in English or Bangla.
-- Add, rename or move an area there, and set how many wards it has. Sellers see the change in the shop address form at once. The addresses of shops that are already there change too; past orders do not.
+- Add, rename or move an area there, and set how many wards it has. Sellers and customers see the change in their address forms at once. The saved addresses of shops and customers there change too; past orders do not.
 - An area with other areas or shops inside cannot be deleted.

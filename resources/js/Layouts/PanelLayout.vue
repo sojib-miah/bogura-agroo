@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
-import { BadgePercent, Bell, ChartColumn, CircleHelp, CreditCard, ExternalLink, Image, Inbox, LayoutDashboard, LogOut, MapPin, Menu, MessageSquare, MessagesSquare, Moon, Package, Settings, Shapes, ShieldCheck, ShoppingCart, Star, Store, Sun, Tags, Users, Wallet, X } from "@lucide/vue";
+import { BadgePercent, Banknote, Bell, ChartColumn, CircleHelp, CreditCard, ExternalLink, Image, Inbox, LayoutDashboard, LogOut, MapPin, Menu, MessageSquare, MessagesSquare, Moon, Package, PackagePlus, ReceiptText, Settings, Shapes, ShieldCheck, ShoppingCart, Star, Store, Sun, Tags, Truck, Users, Wallet, X } from "@lucide/vue";
 import { img } from "../lib/format";
 import { dark, toggleTheme } from "../lib/theme";
 import Flash from "../ui/Flash.vue";
@@ -19,7 +19,9 @@ router.on("navigate", () => (open.value = false));
 
 // [address, label, icon, permission]
 const sellerMenu = [
-    ["/seller", t("Dashboard"), LayoutDashboard], ["/seller/orders", t("Orders"), ShoppingCart], ["/seller/products", t("Products"), Package], ["/seller/wallet", t("Wallet"), Wallet],
+    ["/seller", t("Dashboard"), LayoutDashboard], ["/seller/orders", t("Orders"), ShoppingCart], ["/seller/products", t("Products"), Package],
+    ["/seller/sales", t("Counter sales"), ReceiptText], ["/seller/customers", t("Customers"), Users], ["/seller/purchases", t("Purchases"), PackagePlus], ["/seller/suppliers", t("Suppliers"), Truck],
+    ["/seller/cash", t("Cash and expenses"), Banknote], ["/seller/accounts", t("Profit and accounts"), ChartColumn], ["/seller/wallet", t("Wallet"), Wallet],
     ["/seller/coupons", t("Coupons"), BadgePercent], ["/seller/messages", t("Messages"), MessagesSquare], ["/seller/feedback", t("Questions and reviews"), MessageSquare], ["/seller/settings", t("Shop settings"), Settings], ["/help/seller", t("How to use"), CircleHelp],
 ];
 const adminMenu = [

@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { Link, router, useForm, usePage } from "@inertiajs/vue3";
 import { Printer } from "@lucide/vue";
-import { dateTime, money, payName, pct, place } from "../../lib/format";
+import { dateTime, money, payName, pct } from "../../lib/format";
 import { complain } from "../../lib/toast";
 import Field from "../../ui/Field.vue";
 import Modal from "../../ui/Modal.vue";
@@ -13,7 +13,7 @@ import Steps from "../../ui/Steps.vue";
 import Totals from "../../ui/Totals.vue";
 import { t } from "../../lib/i18n";
 
-const props = defineProps({ order: Object, base: String });
+const props = defineProps({ order: Object, to: String, base: String });
 const o = computed(() => props.order);
 const admin = props.base === "/admin";
 const me = usePage().props.auth.user;
@@ -54,7 +54,7 @@ const refunded = () => confirm(t("Have you sent :total back to the customer?", {
             <tbody><tr v-for="i in order.items" :key="i.id"><td><div class="flex min-w-52 items-center gap-3"><span class="size-12 shrink-0 overflow-hidden rounded-lg"><Pic :src="i.thumbnail" :tone="order.vendor_id" /></span><span><b>{{ i.product_name }}</b><span v-if="i.variant_name" class="block text-mute">{{ i.variant_name }}</span></span></div></td><td class="num text-right">{{ money(i.price) }}</td><td class="num text-right">{{ num(i.quantity) }}</td><td class="num text-right">{{ money(i.commission_amount) }}<span class="block text-mute">{{ pct(i.commission_rate) }}</span></td><td class="num text-right font-bold">{{ money(i.vendor_amount) }}</td></tr></tbody>
         </table></div>
         <div class="grid gap-5">
-            <section class="card p-5"><h2 class="mb-2 text-lg">{{ t("Deliver to") }}</h2><p><b>{{ order.checkout.name }}</b><br /><a :href="`tel:${order.checkout.phone}`" class="link num">{{ order.checkout.phone }}</a></p><p class="mt-1">{{ [place(order.checkout), t(order.checkout.division)].filter(Boolean).join(", ") }}</p><Link v-if="$page.url.startsWith('/seller')" :href="`/seller/messages/${order.user_id}`" class="link mt-2 inline-block">{{ t("Message the customer") }}</Link><p v-if="order.checkout.note" class="mt-3 rounded-xl bg-soft p-3">{{ order.checkout.note }}</p></section>
+            <section class="card p-5"><h2 class="mb-2 text-lg">{{ t("Deliver to") }}</h2><p><b>{{ order.checkout.name }}</b><br /><a :href="`tel:${order.checkout.phone}`" class="link num">{{ order.checkout.phone }}</a></p><p class="mt-1">{{ to }}</p><Link v-if="$page.url.startsWith('/seller')" :href="`/seller/messages/${order.user_id}`" class="link mt-2 inline-block">{{ t("Message the customer") }}</Link><p v-if="order.checkout.note" class="mt-3 rounded-xl bg-soft p-3">{{ order.checkout.note }}</p></section>
             <section class="card p-5">
                 <Totals :rows="[[t('Items'), order.subtotal], [t('Shop discount'), -order.seller_discount], [t('Site discount'), -order.platform_discount], [t('Delivery'), order.shipping_fee, true], [t('VAT'), order.tax_amount]]" :total="order.total" :total-label="t('Customer pays')" />
                 <dl class="num mt-4 grid gap-2 border-t border-line pt-3"><div class="flex justify-between"><dt class="text-mute">{{ t("Platform commission") }}</dt><dd>{{ money(order.commission_amount) }}</dd></div><div class="flex justify-between font-bold"><dt>{{ t("Shop earns") }}</dt><dd class="text-leaf">{{ money(order.vendor_earning) }}</dd></div></dl>

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\Text;
+use App\Models\Concerns\HasPlace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 
 class Vendor extends Model
 {
+    use HasPlace;
+
     protected $fillable = [
         'user_id',
         'shop_name',
@@ -93,6 +95,22 @@ class Vendor extends Model
         return $this->hasMany(Withdrawal::class);
     }
 
+    /** Customers and suppliers in the shop's own books. */
+    public function parties(): HasMany
+    {
+        return $this->hasMany(Party::class);
+    }
+
+    public function bills(): HasMany
+    {
+        return $this->hasMany(Bill::class);
+    }
+
+    public function cash(): HasMany
+    {
+        return $this->hasMany(CashEntry::class);
+    }
+
     public function followers()
     {
         return $this->belongsToMany(User::class, 'shop_followers');
@@ -153,21 +171,5 @@ class Vendor extends Model
     public function isPending(): bool
     {
         return $this->status === 'pending';
-    }
-
-    /**
-     *Full address string (Bangladesh geography)
-     */
-    public function getFullAddressAttribute(): string
-    {
-        return collect([
-            $this->address,
-            $this->word_number ? __('Ward :n', ['n' => Text::num($this->word_number)]) : null,
-            ...Area::names($this),
-            $this->district ? __($this->district) : null,
-            $this->division && $this->division !== $this->district ? __($this->division) : null,
-            $this->postcode,
-            $this->country ? __($this->country) : null,
-        ])->filter()->implode(', ');
     }
 }

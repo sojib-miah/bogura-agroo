@@ -93,9 +93,7 @@ class AreaController extends Controller
                 return 0;
             }
             // Shops and saved addresses keep names, so a new name or place has to reach them too
-            if (in_array($type, ['division', 'district'], true)) {
-                Address::where($old)->update($new);
-            }
+            Address::where($old)->update($new);
 
             return Vendor::where($old)->update($new);
         });

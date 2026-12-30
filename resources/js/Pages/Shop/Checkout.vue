@@ -1,44 +1,74 @@
 <script setup>
-import { computed, watch } from "vue";
-import { Head, router, useForm, usePage } from "@inertiajs/vue3";
-import { money, shade } from "../../lib/format";
+import { computed, ref, watch } from "vue";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
+import { delivery, money, shade } from "../../lib/format";
+import AreaPicker from "../../ui/AreaPicker.vue";
 import CouponBox from "../../ui/CouponBox.vue";
 import Field from "../../ui/Field.vue";
-import Place from "../../ui/Place.vue";
 import Totals from "../../ui/Totals.vue";
 
-const props = defineProps({ cart: Object, addresses: Array, district: String, districts: Object, methods: Object });
-const saved = props.addresses[0];
+const props = defineProps({ cart: Object, mine: Object, addresses: Array, phone: String, districts: Object, methods: Object });
+const blank = delivery({ name: usePage().props.auth.user.name, phone: props.phone });
 const form = useForm({
-    name: saved?.name ?? usePage().props.auth.user.name, phone: saved?.phone ?? "", division: saved?.division ?? "", district: saved?.district ?? "", upozilla: saved?.upozilla ?? "", address: saved?.address ?? "",
+    ...(props.mine ? delivery(props.mine) : props.addresses[0] ? delivery(props.addresses[0]) : blank), save_address: !props.mine,
     note: "", payment_method: Object.keys(props.methods)[0], payment_sender: "", payment_trx: "",
 });
-const use = (a) => Object.assign(form, { name: a.name, phone: a.phone, division: a.division, district: a.district, upozilla: a.upozilla ?? "", address: a.address });
+
+// Two ways to say where it goes: the address on the profile, or another one. What was typed is kept when switching.
+const other = ref(!props.mine);
+const typed = ref(blank);
+const picked = ref(0); // a new number draws the area lists again
+function choose(another) {
+    if (another === other.value) return;
+    if (!another) typed.value = delivery(form);
+    Object.assign(form, another ? typed.value : delivery(props.mine), { save_address: false });
+    form.clearErrors();
+    other.value = another;
+}
+function use(a) {
+    Object.assign(form, delivery(a));
+    form.clearErrors();
+    picked.value++;
+}
+const same = (a) => Object.entries(delivery(a)).every(([k, v]) => String(form[k] ?? "") === String(v));
+const wrong = computed(() => Object.keys(blank).map((k) => form.errors[k]).find(Boolean));
 const method = computed(() => props.methods[form.payment_method]);
 
 // The delivery fee depends on the district, so ask the server for a fresh total
-watch(() => form.district, (district) => district && router.reload({ data: { district }, only: ["cart", "district"], preserveUrl: true }));
+watch(() => form.district, (district) => router.reload({ data: { district }, only: ["cart"], preserveUrl: true }));
 const place = () => form.transform((d) => ({ ...d, expected_total: props.cart.total })).post("/checkout", { preserveScroll: (page) => Object.keys(page.props.errors).length > 0 });
 </script>
 
 <template>
     <Head :title="t('Checkout')" />
-    <form class="wrap grid items-start gap-6 pt-6 lg:grid-cols-[1fr_360px]" @submit.prevent="place">
-        <div class="grid gap-5">
+    <form class="wrap grid grid-cols-1 items-start gap-6 pt-6 lg:grid-cols-[minmax(0,1fr)_360px]" @submit.prevent="place">
+        <div class="grid grid-cols-1 gap-5">
             <h1 class="text-3xl">{{ t("Checkout") }}</h1>
             <section class="card p-5">
                 <h2 class="mb-4 text-xl">{{ t("Where should it go?") }}</h2>
-                <div v-if="addresses.length > 1" class="mb-4 flex flex-wrap gap-2">
-                    <button v-for="a in addresses" :key="a.id" type="button" class="chip" :class="{ 'chip-on': form.address === a.address && form.district === a.district }" @click="use(a)">{{ a.address.slice(0, 28) }}, {{ t(a.district) }}</button>
+                <div v-if="mine" class="grid gap-2.5" role="radiogroup" :aria-label="t('Where should it go?')">
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4" :class="other ? 'border-line' : 'border-leaf bg-leaf-soft'">
+                        <input type="radio" name="where" class="mt-1" :checked="!other" @change="choose(false)" />
+                        <span class="min-w-0"><b>{{ t("My address") }}</b><span class="block">{{ mine.name }}, <span class="num">{{ mine.phone }}</span></span><span class="block text-mute">{{ mine.full_address }}</span></span>
+                    </label>
+                    <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4" :class="other ? 'border-leaf bg-leaf-soft' : 'border-line'">
+                        <input type="radio" name="where" class="mt-1" :checked="other" @change="choose(true)" />
+                        <span><b>{{ t("Another address") }}</b><span class="block text-mute">{{ t("For a gift, the office or anywhere else.") }}</span></span>
+                    </label>
                 </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <Field v-model="form.name" :label="t('Name')" required autocomplete="name" :error="form.errors.name" />
-                    <Field v-model="form.phone" :label="t('Mobile number')" type="tel" required autocomplete="tel" placeholder="01712345678" :error="form.errors.phone" />
-                    <Place v-model:division="form.division" v-model:district="form.district" :districts="districts" :errors="form.errors" />
-                    <Field v-model="form.upozilla" :label="t('Upazila or thana')" :error="form.errors.upozilla" />
-                    <Field v-model="form.address" :label="t('House, road and area')" required autocomplete="street-address" :error="form.errors.address" />
-                    <Field v-model="form.note" class="sm:col-span-2" :label="t('Note for the shops')" type="textarea" :rows="2" :error="form.errors.note" />
+                <p v-if="!other" class="mt-3 text-sm"><span v-if="wrong" class="mb-1 block font-medium text-rani" role="alert">{{ wrong }} {{ t("Update your address on the profile page, or choose another address.") }}</span><Link href="/account/profile#address" class="link">{{ t("Change my address") }}</Link></p>
+                <div v-else class="grid grid-cols-1 gap-4" :class="{ 'mt-5': mine }">
+                    <div v-if="addresses.length" class="flex flex-wrap gap-2">
+                        <button v-for="a in addresses" :key="a.id" type="button" class="chip max-w-full" :class="{ 'chip-on': same(a) }" :title="a.full_address" @click="use(a)"><span class="truncate">{{ a.name }}, {{ a.full_address }}</span></button>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <Field v-model="form.name" :label="t('Who receives it')" required autocomplete="name" :error="form.errors.name" />
+                        <Field v-model="form.phone" :label="t('Mobile number')" type="tel" required autocomplete="tel" placeholder="01712345678" :error="form.errors.phone" />
+                    </div>
+                    <AreaPicker :key="picked" :form="form" :districts="districts" delivery />
+                    <Field v-model="form.save_address" type="checkbox" :label="mine ? t('Make this my address from now on') : t('Save this as my address')" />
                 </div>
+                <Field v-model="form.note" class="mt-4" :label="t('Note for the shops')" type="textarea" :rows="2" :error="form.errors.note" />
             </section>
             <section class="card p-5">
                 <h2 class="mb-4 text-xl">{{ t("How will you pay?") }}</h2>

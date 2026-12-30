@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import { Printer, Star } from "@lucide/vue";
-import { dateTime, money, place, payName } from "../../lib/format";
+import { dateTime, money, payName } from "../../lib/format";
 import AccountNav from "../../ui/AccountNav.vue";
 import Field from "../../ui/Field.vue";
 import Modal from "../../ui/Modal.vue";
@@ -13,7 +13,7 @@ import Steps from "../../ui/Steps.vue";
 import Totals from "../../ui/Totals.vue";
 import { t } from "../../lib/i18n";
 
-const props = defineProps({ order: Object, canReturn: Boolean });
+const props = defineProps({ order: Object, to: String, canReturn: Boolean });
 const ask = ref(false), kind = ref("cancel");
 const form = useForm({ reason: "" });
 const open = (k) => { kind.value = k; ask.value = true; };
@@ -48,7 +48,7 @@ const rate = (i) => { item.value = i; review.rating = i.review?.rating ?? 5; rev
             </section>
             <div class="grid gap-5">
                 <section class="card p-5"><Totals :rows="[[t('Items'), order.subtotal], [t('Discount'), -order.seller_discount - order.platform_discount], [t('Delivery'), order.shipping_fee, true], [t('VAT'), order.tax_amount]]" :total="order.total" /><p class="mt-3 flex flex-wrap items-center gap-2">{{ payName(order.checkout.payment_method) }}<Status v-if="order.checkout.payment_status === 'pending'" value="pending">{{ t("Checking payment") }}</Status><Status v-else :value="order.checkout.payment_method === 'cod' && order.status === 'completed' ? 'paid' : order.checkout.payment_status" /></p></section>
-                <section class="card p-5"><h2 class="mb-2 text-lg">{{ t("Going to") }}</h2><p>{{ order.checkout.name }}, {{ order.checkout.phone }}</p><p class="text-mute">{{ place(order.checkout) }}</p></section>
+                <section class="card p-5"><h2 class="mb-2 text-lg">{{ t("Going to") }}</h2><p>{{ order.checkout.name }}, {{ order.checkout.phone }}</p><p class="text-mute">{{ to }}</p></section>
             </div>
         </div>
         <Modal v-model="ask" :title="kind === 'cancel' ? t('Cancel this order?') : t('Return these items')">

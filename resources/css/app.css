@@ -111,5 +111,7 @@
 
 @media print {
     .no-print { display: none !important; }
+    /* Black on white paper, also when the screen is dark */
+    html:root:root { --bg: #fff; --card: #fff; --soft: #fff; --leaf-soft: #fff; --ink: #000; --mute: #444; --line: #bbb; --leaf: #0b5a43; --rani: #b01045; color-scheme: light; }
     body { background: #fff; color: #000; }
 }
