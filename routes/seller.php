@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Seller\BooksController;
 use App\Http\Controllers\Seller\SellerController;
 use App\Http\Controllers\Shop\ChatController;
 use App\Http\Middleware\EnsureSeller;
@@ -37,4 +38,34 @@ Route::middleware(['auth', EnsureSeller::class])->prefix('seller')->controller(S
 
     Route::get('/settings', 'settings');
     Route::post('/settings', 'saveSettings');
+
+    // The shop's own books
+    Route::controller(BooksController::class)->group(function () {
+        Route::get('/items', 'items');
+        Route::get('/people', 'people');
+
+        Route::prefix('{kind}')->whereIn('kind', ['sales', 'purchases'])->group(function () {
+            Route::get('/', 'bills');
+            Route::get('/new', 'newBill');
+            Route::post('/', 'saveBill');
+            Route::get('/{id}', 'bill')->whereNumber('id');
+            Route::get('/{id}/print', 'printBill')->whereNumber('id');
+            Route::post('/{id}/return', 'returnBill')->whereNumber('id');
+            Route::post('/{id}/cancel', 'cancelBill')->whereNumber('id');
+        });
+
+        Route::prefix('{people}')->whereIn('people', ['customers', 'suppliers'])->group(function () {
+            Route::get('/', 'parties');
+            Route::post('/', 'saveParty');
+            Route::get('/{id}', 'party')->whereNumber('id');
+            Route::post('/{id}', 'saveParty')->whereNumber('id');
+            Route::delete('/{id}', 'deleteParty')->whereNumber('id');
+            Route::post('/{id}/pay', 'pay')->whereNumber('id');
+        });
+
+        Route::get('/cash', 'cash');
+        Route::post('/cash', 'saveCash');
+        Route::delete('/cash/{id}', 'deleteCash')->whereNumber('id');
+        Route::get('/accounts', 'accounts');
+    });
 });

@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\Area;
 use App\Models\Checkout;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\ProductVariant;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Notifications\Notice;
@@ -63,7 +63,7 @@ class Orders
             $prepaid = $data['payment_method'] !== 'cod';
 
             $checkout = Checkout::create([
-                ...collect($data)->only(['name', 'phone', 'division', 'district', 'upozilla', 'address', 'note', 'payment_method', 'payment_sender', 'payment_trx']),
+                ...collect($data)->only(['name', 'phone', ...Area::COLUMNS, 'note', 'payment_method', 'payment_sender', 'payment_trx']),
                 'user_id' => $user->id,
                 'number' => static::number('C'),
                 'payment_status' => $prepaid ? 'pending' : 'unpaid',
@@ -102,6 +102,7 @@ class Orders
                         'thumbnail' => $line->product->thumbnail,
                         'quantity' => $line->quantity,
                         'price' => $line->price,
+                        'cost' => $line->product->cost_price,
                         'commission_rate' => $item['rate'],
                         'commission_amount' => $item['commission'],
                         'vendor_amount' => $item['vendor_amount'],
@@ -148,6 +149,7 @@ class Orders
             if ($status === 'completed') {
                 $locked->completed_at = now();
                 static::credit($locked);
+                Books::online($locked, 1);
                 $locked->items->each(fn ($i) => Product::withTrashed()->whereKey($i->product_id)->increment('sales_count', $i->quantity));
             }
 
@@ -159,6 +161,7 @@ class Orders
 
             if ($status === 'returned') {
                 $locked->return_status = 'approved';
+                Books::online($locked, -1);
                 $booked = (float) DB::table('vendor_transactions')->where('order_id', $locked->id)->where('type', 'sale')->sum('amount');
                 $locked->vendor->transactions()->create(['order_id' => $locked->id, 'type' => 'return', 'amount' => -$booked, 'note' => "Returned {$locked->order_number}"]);
             }
@@ -195,17 +198,7 @@ class Orders
     private static function moveStock(Order $order, int $direction): void
     {
         foreach ($order->items()->get() as $item) {
-            $product = Product::withTrashed()->find($item->product_id);
-
-            if (! $product?->manage_stock) {
-                continue;
-            }
-
-            $change = $direction * $item->quantity;
-            if ($item->variant_id) {
-                ProductVariant::whereKey($item->variant_id)->increment('stock_quantity', $change);
-            }
-            $product->increment('stock_quantity', $change);
+            Product::moveStock($item->product_id, $item->variant_id, $direction * $item->quantity);
         }
     }
 

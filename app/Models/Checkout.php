@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPlace;
 use Illuminate\Database\Eloquent\Model;
 
 class Checkout extends Model
 {
+    use HasPlace;
+
     protected $guarded = [];
 
     protected $casts = ['total' => 'float', 'discount' => 'float'];

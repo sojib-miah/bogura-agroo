@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { Link } from "@inertiajs/vue3";
-import { CircleCheck, Circle, Plus } from "@lucide/vue";
+import { CircleCheck, Circle, Plus, ReceiptText } from "@lucide/vue";
 import { date, money } from "../../lib/format";
 import Bars from "../../ui/Bars.vue";
 import PageHead from "../../ui/PageHead.vue";
@@ -17,7 +17,7 @@ const setup = computed(() => [
 </script>
 
 <template>
-    <PageHead :title="t('Dashboard')"><Link href="/seller/products/create" class="btn"><Plus :size="18" />{{ t("Add product") }}</Link></PageHead>
+    <PageHead :title="t('Dashboard')"><Link href="/seller/sales/new" class="btn-sun"><ReceiptText :size="18" />{{ t("New sale") }}</Link><Link href="/seller/products/create" class="btn"><Plus :size="18" />{{ t("Add product") }}</Link></PageHead>
     <section v-if="setup.some(([, done]) => !done)" class="card mb-5 p-5">
         <h2 class="mb-2 text-xl">{{ t("Get your shop ready") }}</h2>
         <ul class="grid gap-x-6 sm:grid-cols-2"><li v-for="[text, done, url] in setup" :key="text" class="flex min-h-9 items-center gap-2.5"><component :is="done ? CircleCheck : Circle" :size="19" :class="done ? 'text-leaf' : 'text-mute'" /><s v-if="done" class="text-mute">{{ text }}</s><Link v-else :href="url" class="link">{{ text }}</Link></li></ul>

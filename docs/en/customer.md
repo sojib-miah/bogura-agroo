@@ -12,6 +12,8 @@ Later, log in with the same email or mobile number and password. You can write t
 
 If you forget your password, **Forgot password?** sends a link to your email. Accounts opened with only a mobile number cannot use it, so add an email under **Profile**.
 
+Save your address once under **Account > Profile > My address**: division, district, then upazila, city corporation or pouroshova, with union and ward if you like. Checkout fills it in for you. Your first order can save it too.
+
 ## Finding products
 
 - Type a product, brand or shop in the search box. Matches appear after two letters.
@@ -34,7 +36,11 @@ If you forget your password, **Forgot password?** sends a link to your email. Ac
 
 1. Choose a size or colour if there is one, then press **Add to cart** or **Buy now**.
 2. Check the quantities in **Cart** and press **Go to checkout**. You need to be logged in.
-3. Enter your name, mobile number, division, district and address. The delivery fee depends on the district.
+3. Say where it should go:
+   - **My address:** the one saved on your profile, already filled in.
+   - **Another address:** a different place, for this order. Tick **Make this my address from now on** to save it on your profile too.
+
+   The delivery fee depends on the district.
 4. Choose how to pay:
    - **Cash on delivery:** pay when the parcel reaches you.
    - **bKash, Nagad or Rocket:** send the total to the number shown, then fill in **Number you sent from** and **Transaction ID**. Shops start packing once an admin has checked it.

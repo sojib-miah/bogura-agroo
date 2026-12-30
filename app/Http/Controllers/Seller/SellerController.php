@@ -135,7 +135,7 @@ class SellerController extends Controller
     {
         $this->own($order->vendor_id);
 
-        return Inertia::render('Seller/Order', ['order' => $order->load(['checkout', 'items.product:id,slug', 'vendor:id,shop_name', 'user:id,name']), 'base' => '/seller']);
+        return Inertia::render('Seller/Order', ['order' => $order->load(['checkout', 'items.product:id,slug', 'vendor:id,shop_name', 'user:id,name']), 'to' => $order->checkout->full_address, 'base' => '/seller']);
     }
 
     public function updateOrder(Request $request, Order $order)

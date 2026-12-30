@@ -25,7 +25,9 @@ export const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) 
 /** "1 item", "5 items": pass both English forms, already with :n in them. */
 export const count = (n, one, many) => t(Number(n) === 1 ? one : many, { n: Number(n) });
 export const payName = (key) => t({ cod: "Cash on delivery", bkash: "bKash", nagad: "Nagad", rocket: "Rocket", bank: "Bank account" }[key] ?? key);
-export const place = (a) => [a.address, a.upozilla, t(a.district)].filter(Boolean).join(", ");
+
+/** The fields of a delivery address, as the forms hold them. `a` is a saved address, or nothing for an empty form. */
+export const delivery = (a) => Object.fromEntries(["name", "phone", "division", "district", "upozilla", "union_name", "city_corporation", "pouroshova", "word_number", "address"].map((k) => [k, a?.[k] ?? ""]));
 export const roleName = (r) => t({ sup_admin: "Super admin", admin: "Admin", sub_admin: "Sub admin", vendor: "Seller", user: "Customer" }[r] ?? r);
 
 /** Messages written by the server: stored in English, translated here. Anything a person typed stays as it is. */

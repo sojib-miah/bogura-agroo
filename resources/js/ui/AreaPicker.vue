@@ -5,9 +5,14 @@ import { lang, t } from "../lib/i18n";
 import Field from "./Field.vue";
 import Place from "./Place.vue";
 
-/* A shop's full address: division, district, then one of upazila, city corporation or pouroshova.
+/* A full address, for shops and customers: division, district, then one of upazila, city corporation or pouroshova.
    `form` is the Inertia form that holds the fields. */
-const props = defineProps({ form: Object, districts: Object });
+const props = defineProps({
+    form: Object,
+    districts: Object,
+    // For a parcel: the house and road are needed too
+    delivery: Boolean,
+});
 const kinds = ["upozilla", "city_corporation", "pouroshova"];
 const areas = ref(null);
 const failed = ref(false);
@@ -28,7 +33,7 @@ async function load() {
     failed.value = false;
     if (!district) return;
     try {
-        const reply = await fetch(`/areas?district=${encodeURIComponent(district)}`, { headers: { Accept: "application/json" } });
+        const reply = await fetch(`/areas?district=${encodeURIComponent(district)}`, { headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" } });
         if (!reply.ok) throw reply;
         const found = await reply.json();
         if (district !== props.form.district) return; // changed again meanwhile
@@ -41,15 +46,13 @@ async function load() {
         failed.value = district === props.form.district;
     }
 }
-watch(() => props.form.district, (_, old) => {
-    if (old !== undefined) Object.assign(props.form, { upozilla: "", city_corporation: "", pouroshova: "", union_name: "", word_number: "" });
-    load();
-}, { immediate: true });
+const pick = (district) => Object.assign(props.form, { district, upozilla: "", city_corporation: "", pouroshova: "", union_name: "", word_number: "" });
+watch(() => props.form.district, load, { immediate: true });
 </script>
 
 <template>
     <div class="grid gap-4 sm:grid-cols-2">
-        <Place v-model:division="form.division" v-model:district="form.district" :districts="districts" :errors="form.errors" />
+        <Place v-model:division="form.division" :district="form.district" :districts="districts" :errors="form.errors" @update:district="pick" />
         <p v-if="failed" class="text-rani sm:col-span-2" role="alert">{{ t("Could not load the areas.") }} <button type="button" class="link" @click="load">{{ t("Try again") }}</button></p>
         <template v-else-if="areas">
             <p v-if="boxes.length > 1" class="flex items-start gap-2 rounded-xl bg-leaf-soft p-3 text-sm sm:col-span-2"><Info :size="18" class="shrink-0 text-leaf" />{{ t("Choose any one: upazila, city corporation or pouroshova.") }}</p>
@@ -61,6 +64,6 @@ watch(() => props.form.district, (_, old) => {
             <Field v-if="wardCount" v-model="form.word_number" :label="t('Ward')" type="select" :options="wards(wardCount)" :error="form.errors.word_number"><option value="">{{ t("Choose") }}</option></Field>
         </template>
         <p v-else-if="form.district" class="text-mute sm:col-span-2">{{ t("Loading areas") }}</p>
-        <Field v-model="form.address" class="sm:col-span-2" :label="t('Village, area or road')" :error="form.errors.address" />
+        <Field v-model="form.address" class="sm:col-span-2" :label="delivery ? t('House, road and area') : t('Village, area or road')" v-bind="delivery ? { required: true, autocomplete: 'street-address' } : {}" :error="form.errors.address" />
     </div>
 </template>

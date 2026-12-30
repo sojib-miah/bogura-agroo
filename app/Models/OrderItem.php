@@ -9,6 +9,9 @@ class OrderItem extends Model
 {
     protected $guarded = [];
 
+    // What it cost the shop is nobody else's business
+    protected $hidden = ['cost'];
+
     protected $casts = [
         'quantity' => 'integer',
         'price' => 'decimal:2',

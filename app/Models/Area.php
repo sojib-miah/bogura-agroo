@@ -14,6 +14,9 @@ class Area extends Model
 
     protected $guarded = [];
 
+    /** The columns that say where a shop or a customer is. */
+    public const COLUMNS = ['division', 'district', 'upozilla', 'union_name', 'city_corporation', 'pouroshova', 'word_number', 'address'];
+
     /** Which vendor column holds which kind of area inside the district. */
     private const PLACES = ['upozilla' => 'upazila', 'city_corporation' => 'city', 'pouroshova' => 'pouroshova'];
 
@@ -77,7 +80,7 @@ class Area extends Model
         return static::where('parent_id', $this->id)->where('type', $type);
     }
 
-    /** Everything a seller can pick inside one district. */
+    /** Everything that can be picked inside one district. */
     public static function inside(string $district): array
     {
         $rows = ($d = static::district($district)) ? static::where('parent_id', $d->id)->orderBy('name')->get() : collect();
@@ -151,8 +154,19 @@ class Area extends Model
         ];
     }
 
-    /** A shop's place names, smallest first, in the language of the page. */
-    public static function names(Vendor $shop): array
+    /** Rules for a customer's address: as for a shop, plus who gets the parcel. Expects a normalized phone. */
+    public static function deliveryRules(Request $request): array
+    {
+        return [
+            'name' => 'required|string|max:100',
+            'phone' => ['required', 'regex:/^01[3-9]\d{8}$/'],
+            ...static::rules($request),
+            'address' => 'required|string|max:500',
+        ];
+    }
+
+    /** Place names of a shop, address or order, smallest first, in the language of the page. */
+    public static function names(Model $shop): array
     {
         $names = collect([...array_keys(self::PLACES), 'union_name'])->mapWithKeys(fn ($k) => [$k => $shop->$k])->filter();
 

@@ -42,8 +42,8 @@ const promises = [
     <h1 class="sr-only">{{ site.name }}. {{ t(site.tagline) }}</h1>
 
     <div class="wrap pt-4">
-        <Slider :label="t('Offers')" :auto="6000" dots arrows="px-3 pb-24" class="overflow-hidden rounded-2xl">
-            <component :is="!b.link ? 'div' : outside(b.link) ? 'a' : Link" v-for="(b, i) in slides" :key="b.id" :href="b.link || undefined" class="relative flex min-h-95 w-full shrink-0 snap-start justify-between gap-6 overflow-hidden px-6 pt-10 pb-28 text-white sm:min-h-110 sm:px-18 sm:pt-14" :style="{ background: b.colour }">
+        <Slider :label="t('Offers')" :auto="6000" dots arrows="px-3" class="overflow-hidden rounded-2xl">
+            <component :is="!b.link ? 'div' : outside(b.link) ? 'a' : Link" v-for="(b, i) in slides" :key="b.id" :href="b.link || undefined" class="relative flex min-h-80 w-full shrink-0 snap-start justify-between gap-6 overflow-hidden px-6 py-10 text-white sm:min-h-110 sm:px-18 sm:py-14" :style="{ background: b.colour }">
                 <img v-if="b.image" :src="img(b.image)" alt="" class="absolute inset-0 size-full object-cover" :loading="i ? 'lazy' : 'eager'" />
                 <span v-if="b.image" class="absolute inset-0 bg-linear-to-r from-black/70 to-black/5" />
                 <span class="relative max-w-xl">
@@ -57,9 +57,13 @@ const promises = [
             </component>
         </Slider>
 
-        <Slider v-if="shops.length" :label="t('Shops')" :auto="4500" arrows="-mx-5" class="z-10 mx-3 -mt-21 sm:mx-8" track="gap-3 rounded-2xl py-1">
-            <ShopCard v-for="s in shops" :key="s.id" :s="s" class="w-70 shrink-0 snap-start shadow-lg" />
-        </Slider>
+        <section v-if="shops.length" class="mt-6 rounded-2xl bg-leaf-soft p-4 sm:mt-8 sm:p-6">
+            <div class="mb-3.5 flex items-end justify-between gap-4">
+                <h2 class="text-2xl sm:text-3xl">{{ t("Shops") }}</h2>
+                <Link href="/shops" class="link inline-flex shrink-0 items-center gap-1" :aria-label="t('See all: :title', { title: t('Shops') })">{{ t("See all") }}<ArrowRight :size="17" /></Link>
+            </div>
+            <Slider :label="t('Shops')" :auto="4500" arrows="-mx-11" track="gap-3 rounded-2xl"><ShopCard v-for="s in shops" :key="s.id" :s="s" class="w-70 shrink-0 snap-start" /></Slider>
+        </section>
     </div>
 
     <div class="wrap grid grid-cols-[minmax(0,1fr)] gap-11 pt-8">

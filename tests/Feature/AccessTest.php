@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Services\Books;
 use App\Services\Text;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
@@ -145,9 +146,11 @@ class AccessTest extends TestCase
         $order = $this->buy($user = $this->person(), [[$product, 1]], 960)->orders->first();
         $this->post('/cart', ['product_id' => $product->id, 'quantity' => 1]);
         $user->wishlist()->attach($product->id);
+        $sale = Books::bill($shop, 'sale', ['items' => [['name' => 'Repair', 'quantity' => 1, 'price' => 50]], 'date' => today()->toDateString(), 'new_party' => ['name' => 'Rina']]);
+        $this->assertSame($sale->id, $sale->party_id);
 
-        $fill = ['{product}' => $product->id, '{order}' => $order->id, '{slug}' => $product->slug, '{page}' => 'about', '{token}' => 'x', '{shop?}' => '', '{user?}' => '', '{guide?}' => ''];
-        $skip = ['up', 'storage/{path}', 'sitemap.xml', 'manifest.webmanifest', 'suggest', 'areas', 'lang/{lang}'];
+        $fill = ['{product}' => $product->id, '{order}' => $order->id, '{slug}' => $product->slug, '{page}' => 'about', '{token}' => 'x', '{shop?}' => '', '{user?}' => '', '{guide?}' => '', '{kind}' => 'sales', '{people}' => 'customers', '{id}' => $sale->id];
+        $skip = ['up', 'storage/{path}', 'sitemap.xml', 'manifest.webmanifest', 'suggest', 'areas', 'lang/{lang}', 'seller/items', 'seller/people'];
         $people = ['admin' => $this->admin(), 'seller' => $shop->user];
 
         foreach (Route::getRoutes()->getRoutesByMethod()['GET'] as $route) {

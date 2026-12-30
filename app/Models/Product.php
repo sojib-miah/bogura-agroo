@@ -219,6 +219,20 @@ class Product extends Model
         ];
     }
 
+    /** Put pieces on the shelf (+) or take them off (-). Products that are not counted are left alone. */
+    public static function moveStock(?int $id, ?int $variantId, int $change): void
+    {
+        $product = $id ? static::withTrashed()->find($id) : null;
+
+        if (! $product?->manage_stock) {
+            return;
+        }
+        if ($variantId) {
+            ProductVariant::whereKey($variantId)->increment('stock_quantity', $change);
+        }
+        $product->increment('stock_quantity', $change);
+    }
+
     /* ============ Accessors ============ */
 
     public function getOnSpecialAttribute(): bool

@@ -50,6 +50,12 @@ class User extends Authenticatable
         return $this->hasMany(Address::class);
     }
 
+    /** The address on the profile page, offered first at checkout. */
+    public function profileAddress(): HasOne
+    {
+        return $this->hasOne(Address::class)->where('is_profile', true);
+    }
+
     public function orders()
     {
         return $this->hasMany(Order::class);

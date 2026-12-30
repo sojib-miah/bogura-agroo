@@ -108,12 +108,16 @@ class CartController extends Controller
             return redirect('/cart');
         }
 
-        $address = $request->user()->addresses()->latest('id')->get();
-        $district = $request->query('district', $address->first()?->district);
+        $user = $request->user();
+        $mine = $user->profileAddress;
+        $others = $user->addresses()->where('is_profile', false)->latest('id')->limit(6)->get();
+        $district = $request->query('district', ($mine ?? $others->first())?->district);
 
         return Inertia::render('Shop/Checkout', [
-            'cart' => fn () => $this->present($district, $request->user()),
-            'addresses' => $address,
+            'cart' => fn () => $this->present($district, $user),
+            'mine' => $mine,
+            'addresses' => $others,
+            'phone' => $user->phone,
             'district' => $district,
             'districts' => Area::districts(),
             'methods' => SiteSetting::paymentMethods(),
@@ -126,12 +130,8 @@ class CartController extends Controller
         $request->merge(['phone' => User::normalizePhone($request->phone) ?? $request->phone]);
 
         $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'phone' => ['required', 'regex:/^01[3-9]\d{8}$/'],
-            'division' => ['required', Rule::in(array_keys(Area::districts()))],
-            'district' => ['required', Rule::in(Area::districts()[$request->division] ?? [])],
-            'upozilla' => 'nullable|string|max:100',
-            'address' => 'required|string|max:500',
+            ...Area::deliveryRules($request),
+            'save_address' => 'boolean',
             'note' => 'nullable|string|max:500',
             'payment_method' => ['required', Rule::in($methods)],
             'payment_sender' => 'exclude_if:payment_method,cod|required|string|max:30',
@@ -142,12 +142,16 @@ class CartController extends Controller
             'payment_trx.unique' => __('This transaction ID was already used for another order.'),
         ]);
 
-        $checkout = Orders::place($request->user(), $data);
+        $user = $request->user();
+        $to = [...Area::columns($data), 'name' => $data['name'], 'phone' => $data['phone']];
+        $checkout = Orders::place($user, [...$data, ...$to]);
 
-        $request->user()->addresses()->updateOrCreate(
-            ['address' => $data['address'], 'district' => $data['district']],
-            collect($data)->only(['name', 'phone', 'division', 'upozilla'])->all(),
-        );
+        if ($data['save_address'] ?? false) {
+            $user->profileAddress()->updateOrCreate([], [...$to, 'is_profile' => true]);
+            $user->addresses()->where($to)->where('is_profile', false)->delete();
+        } else {
+            $user->addresses()->firstOrCreate($to);
+        }
 
         return redirect('/account/orders?placed='.$checkout->number);
     }
